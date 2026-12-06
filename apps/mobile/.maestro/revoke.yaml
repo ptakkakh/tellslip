@@ -1,0 +1,25 @@
+# Arm a practice guard, then revoke it: the screen returns to the start and
+# the session key holds no guard.
+appId: app.tellslip
+name: revoke
+---
+- launchApp:
+    clearState: true
+- extendedWaitUntil:
+    visible: Your bags
+    timeout: 30000
+- tapOn: Practice guard
+- tapOn: Get a practice coin
+- extendedWaitUntil:
+    visible: Who we would watch
+    timeout: 60000
+- tapOn: Next
+- tapOn: Arm
+- extendedWaitUntil:
+    visible: Make the insiders sell
+    timeout: 60000
+- tapOn: Revoke all
+- extendedWaitUntil:
+    visible: Get a practice coin
+    timeout: 60000
+- assertNotVisible: Make the insiders sell

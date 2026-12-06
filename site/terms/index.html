@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Terms · Tellslip</title>
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<main>
+<nav><a href="/">Tellslip</a><a href="/privacy/">Privacy</a><a href="/terms/">Terms</a></nav>
+<h1>Terms</h1>
+<p class="muted">Draft for the beta, 6 December 2026.</p>
+
+<h2>What Tellslip is</h2>
+<p>Open-source software, MIT-licensed, provided as is. It is a tool you configure; it is not investment advice, and nobody at Tellslip trades for you. The beta runs on Solana devnet, where tokens have no value.</p>
+
+<h2>What a guard does</h2>
+<p>When you arm a guard you approve a Solana program to move exactly the armed amount of one token. The program sells it only after the wallets you watch meet the trigger, only above the price floor, and pays only your token account. The rules are in <a href="https://github.com/ptakkakh/tellslip/blob/main/docs/program.md">docs/program.md</a>.</p>
+
+<h2>What can go wrong</h2>
+<ul>
+<li>The trigger can fire when the price later rises, and it can miss a fall that starts elsewhere.</li>
+<li>If the pool price is below the floor, the sale does not happen and you keep the tokens.</li>
+<li>The sending service, the RPC or the network can be slow or down. Anyone may send the sale after the keeper's window, but nobody has to.</li>
+<li>The program can have bugs. The beta caps each guard and the total armed.</li>
+</ul>
+
+<h2>Your part</h2>
+<p>You are responsible for what you arm, for your wallet and for the law where you live. Revoke all removes every approval at any time.</p>
+
+<h2>Changes</h2>
+<p>These terms can change with a new release; the version in the repository is the current one.</p>
+</main>
+</body>
+</html>

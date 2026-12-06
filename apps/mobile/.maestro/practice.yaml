@@ -1,0 +1,32 @@
+# The practice guard on devnet, from a cold start to the receipt. Needs no
+# wallet: practice signs with the app's session key.
+appId: app.tellslip
+name: practice
+---
+- launchApp:
+    clearState: true
+- extendedWaitUntil:
+    visible: Your bags
+    timeout: 30000
+- tapOn: Practice guard
+- tapOn: Get a practice coin
+- extendedWaitUntil:
+    visible: Who we would watch
+    timeout: 60000
+- takeScreenshot: practice-sheet
+- tapOn: Next
+- assertVisible: What you will see in your wallet
+- takeScreenshot: practice-consent
+- tapOn: Arm
+- extendedWaitUntil:
+    visible: Make the insiders sell
+    timeout: 60000
+- tapOn: Make the insiders sell
+- extendedWaitUntil:
+    visible: You are out
+    timeout: 120000
+- assertVisible: If you had held
+- assertVisible: Kept
+- takeScreenshot: practice-receipt
+- tapOn: Done
+- assertVisible: Your bags

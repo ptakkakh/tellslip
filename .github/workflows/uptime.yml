@@ -1,6 +1,7 @@
-# Every hour: is the Worker up, is the mainnet keeper ticking, did the devnet
-# canary sell? One line per check goes to data/canary/uptime.jsonl on the
-# uptime-data branch, bad results included. Unset URLs are skipped.
+# Every hour: is the Worker up, is a mainnet keeper ticking (when KEEPER_URL is
+# set), did the devnet canary sell? One line per check goes to
+# data/canary/uptime.jsonl on the uptime-data branch, bad results included.
+# Unset URLs are skipped.
 name: Uptime
 
 on:

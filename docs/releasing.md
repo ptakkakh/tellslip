@@ -16,9 +16,9 @@ the APK. Each step names what it needs from the owner.
 
 - **GitHub secrets:** `TELLSLIP_KEYSTORE_BASE64`, `TELLSLIP_KEYSTORE_PASSWORD`,
   `TELLSLIP_KEY_ALIAS`, `TELLSLIP_KEY_PASSWORD`.
-- **GitHub variables** (public addresses): `WORKER_URL`, `KEEPER_URL` (mainnet
-  keeper), `KEEPER_DEVNET_URL` (practice and canary), `MAINNET_GUARDS` (`1` once
-  mainnet guards open).
+- **GitHub variables** (public addresses): `WORKER_URL` and `KEEPER_DEVNET_URL`
+  (practice and canary). `KEEPER_URL` and `MAINNET_GUARDS` stay unset while the
+  beta is devnet only.
 
 ## The program
 
@@ -27,15 +27,16 @@ the APK. Each step names what it needs from the owner.
 2. Deploy to devnet with the upgrade authority in `.keys/devnet-deployer.json`,
    then `node services/keeper/dist/cli.mjs config --rpc <devnet>` creates the
    practice config, and `coin` makes each practice coin (0.15 SOL each).
-3. Mainnet, in the order of [program.md](program.md#release-order): verified
-   build, deploy, remote verification, `security.txt`, then the upgrade
-   authority is revoked after the beta gate.
+3. Mainnet comes later, in the order of
+   [program.md](program.md#release-order): verified build, deploy, remote
+   verification, `security.txt`, then the upgrade authority is revoked. The
+   beta is devnet only for now.
 
 ## The services
 
 - Worker: `npx wrangler deploy` from `services/worker` ([README](../services/worker/README.md)).
-- Keepers: `fly deploy` with `services/keeper/fly.toml`, one app for mainnet in
-  two regions and one for devnet with `PRACTICE_*` and `CANARY_EVERY_MS` set.
+- Keeper: `fly deploy` with `services/keeper/fly.toml`, the devnet app with
+  `PRACTICE_*` and `CANARY_EVERY_MS` set.
 
 ## The APK
 

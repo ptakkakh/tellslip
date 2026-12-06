@@ -1,0 +1,98 @@
+# Builds a release APK (signed with a throwaway key made in the job), installs
+# it on clean x86_64 emulators and runs the Maestro flows in
+# apps/mobile/.maestro against the devnet Worker and keeper. docs/qa.md.
+name: Nightly e2e
+
+on:
+  schedule:
+    - cron: "40 2 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: nightly-e2e
+  cancel-in-progress: true
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    if: vars.WORKER_URL != ''
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: "17"
+      - name: Throwaway key
+        run: |
+          keytool -genkeypair -keystore "$RUNNER_TEMP/e2e.keystore" -alias e2e -keyalg RSA -keysize 2048 \
+            -validity 2 -storepass e2e-only -keypass e2e-only -dname "CN=Tellslip nightly e2e"
+      - name: Build
+        working-directory: apps/mobile
+        env:
+          TELLSLIP_KEYSTORE: ${{ runner.temp }}/e2e.keystore
+          TELLSLIP_KEYSTORE_PASSWORD: e2e-only
+          TELLSLIP_KEY_ALIAS: e2e
+          TELLSLIP_KEY_PASSWORD: e2e-only
+          EXPO_PUBLIC_WORKER_URL: ${{ vars.WORKER_URL }}
+        run: |
+          npx -y npm@11 ci --no-audit --no-fund
+          npx expo prebuild -p android --no-install
+          cd android
+          ./gradlew assembleRelease -PreactNativeArchitectures=x86_64 --console=plain --no-daemon
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: apk
+          path: apps/mobile/android/app/build/outputs/apk/release/*.apk
+          retention-days: 3
+
+  flows:
+    needs: apk
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - api: 34
+            target: default
+          - api: 36
+            target: google_apis_playstore
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: apk
+          path: apk
+      - name: Maestro
+        env:
+          MAESTRO_VERSION: "2.13.0"
+        run: |
+          curl -fsSL "https://get.maestro.mobile.dev" | bash
+          echo "$HOME/.maestro/bin" >> "$GITHUB_PATH"
+      - name: KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+      - uses: ReactiveCircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
+        with:
+          api-level: ${{ matrix.api }}
+          target: ${{ matrix.target }}
+          arch: x86_64
+          profile: pixel_6
+          disable-animations: true
+          script: |
+            adb install -r apk/*.apk
+            mkdir -p e2e && maestro test apps/mobile/.maestro --format junit --output e2e/report.xml --test-output-dir e2e
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: e2e-api${{ matrix.api }}
+          path: e2e
+          retention-days: 14

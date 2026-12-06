@@ -1,7 +1,8 @@
 // Words and constructions that public text must not use (docs/design.md, Copy).
-// Checks Markdown files and the app's copy (`apps/mobile/src/copy/`), with code
-// blocks and inline code left out. A line ending in `<!-- copy-lint-ignore -->`
-// is skipped: quoting a banned phrase to explain it is fine.
+// Checks Markdown files, the site's pages and the app's copy
+// (`apps/mobile/src/copy/`), with code blocks and inline code left out. A line
+// ending in `<!-- copy-lint-ignore -->` is skipped: quoting a banned phrase to
+// explain it is fine.
 //
 //   node .github/scripts/copy-lint.mjs            # every tracked file it covers
 //   node .github/scripts/copy-lint.mjs a.md b.md  # just these (the pre-commit hook)
@@ -14,7 +15,7 @@ const COVERED = (f) =>
   !f.startsWith("data/") &&
   // agent skills vendored from the Solana Mobile template
   !/(^|\/)\.(agents|claude)\//.test(f) &&
-  (f.endsWith(".md") || /^apps\/mobile\/src\/copy\/.+\.(ts|json)$/.test(f));
+  (f.endsWith(".md") || /^site\/.+\.html$/.test(f) || /^apps\/mobile\/src\/copy\/.+\.(ts|json)$/.test(f));
 
 const WORDS = [
   // empty intensifiers and launch words

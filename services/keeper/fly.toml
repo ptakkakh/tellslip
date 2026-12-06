@@ -1,13 +1,14 @@
 # fly deploy --config services/keeper/fly.toml --dockerfile services/keeper/Dockerfile
-# Secrets: fly secrets set KEEPER_KEYPAIR=... RPC_URL=... KEEPER_HOOK_SECRET=...
-app = "tellslip-keeper"
+# Devnet only for now. Secrets: fly secrets set KEEPER_KEYPAIR=... RPC_URL=...
+# KEEPER_HOOK_SECRET=... PRACTICE_SECRET=... PRACTICE_PAYER=...
+app = "tellslip-keeper-devnet"
 primary_region = "fra"
 
 [build]
   dockerfile = "Dockerfile"
 
 [env]
-  CLUSTER = "mainnet"
+  CLUSTER = "devnet"
   TICK_MS = "1500"
   PORT = "8080"
 
