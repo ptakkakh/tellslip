@@ -19,6 +19,9 @@ export interface Env {
   RPC_DEVNET: string;
   HELIUS_WEBHOOK_SECRET?: string;
   KEEPER_HOOK_SECRET?: string;
+  /** The devnet keeper's practice endpoint and its shared secret. */
+  PRACTICE_URL?: string;
+  PRACTICE_SECRET?: string;
   /** Firebase service account JSON for FCM HTTP v1. Without it, no pushes. */
   FCM_SERVICE_ACCOUNT?: string;
 }

@@ -29,6 +29,17 @@ promises either way ([docs/program.md](../../docs/program.md)).
 A sale is confirmed by the next tick finding the guard closed. One that has
 not landed after a minute is decided again.
 
+## Practice and the canary (devnet)
+
+With `PRACTICE_COINS_DIR` and `PRACTICE_SECRET` set, the devnet keeper also
+answers `POST /practice/lease` and `POST /practice/dump` for the Worker. A
+lease tops the coin's insiders back up, buys its pool back to the opening
+price, gives the session key 100,000 tokens and enough SOL for the arm, and
+returns what the app needs to arm. Coins are reused because a new CPMM pool
+costs 0.15 SOL on devnet. With `CANARY_EVERY_MS` it runs a whole practice
+guard on itself on that schedule and shows the result on `/status`. Both
+refuse to start on mainnet.
+
 ## Run
 
 ```bash

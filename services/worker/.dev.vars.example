@@ -7,3 +7,7 @@ RPC_MAINNET=
 HELIUS_WEBHOOK_SECRET=
 KEEPER_HOOK_SECRET=
 FCM_SERVICE_ACCOUNT=
+
+# The devnet keeper's practice endpoint (services/keeper, PRACTICE_SECRET there too).
+PRACTICE_URL=
+PRACTICE_SECRET=

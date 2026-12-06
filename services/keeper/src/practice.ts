@@ -211,14 +211,17 @@ export async function createCoin(chain: Chain, cluster: string, payer: KeyPairSi
   };
 }
 
-/** `owner` sells `amountIn` tokens into the coin's pool. */
-export function swapIx(coin: PracticeCoin, owner: KeyPairSigner, from: Address, to: Address, amountIn: bigint): Promise<Instruction> {
-  return (async () => ({
+/** `owner` swaps `amountIn` of one side of the coin's pool for the other. */
+export async function swapIx(coin: PracticeCoin, owner: KeyPairSigner, from: Address, to: Address, amountIn: bigint, sellBase = true): Promise<Instruction> {
+  const [inVault, outVault, inMint, outMint] = sellBase
+    ? [coin.baseVault, coin.quoteVault, coin.mint, coin.quoteMint]
+    : [coin.quoteVault, coin.baseVault, coin.quoteMint, coin.mint];
+  return {
     programAddress: CPMM_DEVNET,
     accounts: [
       rs(owner), r(await pda(CPMM_DEVNET, ['vault_and_lp_mint_auth_seed'])), r(AMM_CONFIG_0), w(coin.pool), w(from), w(to),
-      w(coin.baseVault), w(coin.quoteVault), r(TOKEN_PROGRAM), r(TOKEN_PROGRAM), r(coin.mint), r(coin.quoteMint), w(coin.observation),
+      w(inVault), w(outVault), r(TOKEN_PROGRAM), r(TOKEN_PROGRAM), r(inMint), r(outMint), w(coin.observation),
     ],
     data: Uint8Array.of(...CPMM_SWAP_BASE_INPUT, ...le64(amountIn), ...le64(0n)),
-  }))();
+  };
 }

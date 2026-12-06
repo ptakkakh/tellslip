@@ -5,6 +5,7 @@ import type { Env } from './env';
 import { helius, keeper } from './hooks';
 import { HttpError, installId, json, readJson } from './http';
 import { limit } from './limits';
+import { dump, lease } from './practice';
 import { relay } from './rpc';
 import { nonce, session, verify } from './siws';
 
@@ -37,6 +38,14 @@ async function route(req: Request, env: Env): Promise<Response> {
   if (m === 'POST' && p === '/v1/auth/verify') {
     await limit(env, install, 'auth', 10);
     return json(await verify(env, await readJson(req)));
+  }
+  if (m === 'POST' && p === '/v1/practice/lease') {
+    await limit(env, install, 'practice', 5);
+    return lease(env, install, req);
+  }
+  if (m === 'POST' && p === '/v1/practice/dump') {
+    await limit(env, install, 'practice', 5);
+    return dump(env, install);
   }
   if (p === '/v1/devices') {
     const wallet = await session(env, req);
