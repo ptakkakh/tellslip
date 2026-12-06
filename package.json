@@ -12,7 +12,7 @@
     "typecheck": "npm run typecheck --workspaces --if-present"
   },
   "devDependencies": {
-    "lefthook": "2.2.2"
+    "lefthook": "2.2.4"
   },
   "engines": {
     "node": ">=22"
