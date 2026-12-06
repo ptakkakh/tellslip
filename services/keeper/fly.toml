@@ -1,0 +1,27 @@
+# fly deploy --config services/keeper/fly.toml --dockerfile services/keeper/Dockerfile
+# Secrets: fly secrets set KEEPER_KEYPAIR=... RPC_URL=... KEEPER_HOOK_SECRET=...
+app = "tellslip-keeper"
+primary_region = "fra"
+
+[build]
+  dockerfile = "Dockerfile"
+
+[env]
+  CLUSTER = "mainnet"
+  TICK_MS = "1500"
+  PORT = "8080"
+
+[[services]]
+  internal_port = 8080
+  protocol = "tcp"
+  auto_stop_machines = "off"
+  min_machines_running = 1
+
+  [[services.http_checks]]
+    interval = "30s"
+    timeout = "5s"
+    path = "/health"
+
+[[vm]]
+  size = "shared-cpu-1x"
+  memory = "512mb"

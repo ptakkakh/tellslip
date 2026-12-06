@@ -5,6 +5,7 @@
 #   docker compose up -d localnet                    local validator on :8899
 #   docker compose run --rm android                  debug APK into apps/mobile/dist
 #   docker compose run --rm android release          release APK (keystore from env)
+#   docker compose up -d keeper                      keeper against services/keeper/.env
 #
 # The Android emulator reaches the host's localnet at http://10.0.2.2:8899.
 
@@ -53,6 +54,20 @@ services:
       - android-work:/work
       - gradle-cache:/root/.gradle
       - npm-cache:/root/.npm
+
+  keeper:
+    build:
+      context: .
+      dockerfile: services/keeper/Dockerfile
+    image: tellslip-keeper
+    env_file: services/keeper/.env
+    environment:
+      KEEPER_KEYPAIR_PATH: /run/secrets/keeper.json
+    volumes:
+      - ./.keys/keeper.json:/run/secrets/keeper.json:ro
+    ports:
+      - "8080:8080"
+    restart: unless-stopped
 
 volumes:
   android-work:

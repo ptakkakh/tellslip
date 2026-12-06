@@ -1,0 +1,25 @@
+{
+  "name": "@tellslip/keeper",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Watches armed guards, sends observe, trip and sell, and reports each sale to the Worker.",
+  "license": "MIT",
+  "type": "module",
+  "scripts": {
+    "build": "esbuild src/main.ts --bundle --platform=node --target=node22 --format=esm --outfile=dist/keeper.mjs --banner:js=\"import{createRequire}from'module';const require=createRequire(import.meta.url);\"",
+    "start": "node dist/keeper.mjs",
+    "dev": "npm run build && node --env-file=.env dist/keeper.mjs",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@solana/kit": "^8.5.0",
+    "@tellslip/sdk": "0.1.0"
+  },
+  "devDependencies": {
+    "@types/node": "^24.19.4",
+    "esbuild": "0.28.2",
+    "typescript": "~6.0.3",
+    "vitest": "4.1.12"
+  }
+}
