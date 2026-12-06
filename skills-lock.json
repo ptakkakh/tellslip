@@ -1,5 +1,12 @@
 {
   "skills": {
+    "coingecko": {
+      "commit": "84fb359ffd4667aa2a772fe3725e03bc586b7592",
+      "computedHash": "58222c1e4d988961bed54fa2c81a1feb3afc80a7cb24d7f5d1ec98ffa8684c84",
+      "skillPath": "SKILL.md",
+      "source": "coingecko/skills",
+      "sourceType": "github"
+    },
     "integration-privy": {
       "commit": "5e9958b71a0dd54904eeafc429ac176bf574108d",
       "computedHash": "b8096915fb9807c357f56f46d6b4032500a7b916738cc6dcff54ed488b0592c4",

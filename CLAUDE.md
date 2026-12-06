@@ -22,6 +22,27 @@ CoinGecko and a keeper service sends the sale transactions.
 | [CONTRIBUTING.md](CONTRIBUTING.md) | Commits, the rules that keep Tellslip trustworthy |
 | [SECURITY.md](SECURITY.md) | What is in scope, how it is built to be safe |
 
+## Skills and MCP
+
+Skills live in `.claude/skills/` (real folders, so they work on Windows) and
+`.agents/skills/` links to them for other agents. `skills-lock.json` records the
+source and commit of each.
+
+| Skill | Use it for |
+|---|---|
+| `solana-mobile`, `solana-mobile-wallet` | Mobile Wallet Adapter, the Expo app, Fake Wallet |
+| `seeker-connect`, `seeker-genesis-token`, `seeker-domains` | Seeker-only paths: Connect button, SGT check, `.skr` names |
+| `solana-mobile-publishing` | Release APK signing and the dApp Store |
+| `solana-dev` | Anchor 1.x, Solana Kit, testing, security |
+| `coingecko` | CoinGecko and GeckoTerminal endpoints, plans, limits |
+
+`.mcp.json` adds the keyless CoinGecko MCP server (live data, shared limits)
+and the CoinGecko docs server. Check an endpoint against the docs server before
+adding it to the Worker's allow list. The keyed server
+(`https://mcp.pro-api.coingecko.com/mcp`) is added per person with
+`claude mcp add --transport http --scope local`, and the key is entered through
+`/mcp`, never in a file.
+
 ## Working rules
 
 - **Commits**: Conventional Commits subjects (`type(scope): what`). Commit or
