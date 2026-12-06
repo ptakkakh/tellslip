@@ -65,6 +65,9 @@ jobs:
     container: quay.io/ottersec/anchor:v1.2.2
     env:
       NO_DNA: "1"
+      # Actions sets HOME to /github/home; the toolchains live under /root.
+      RUSTUP_HOME: /root/.rustup
+      CARGO_HOME: /root/.cargo
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
