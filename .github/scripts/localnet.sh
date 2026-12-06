@@ -13,7 +13,8 @@ for k in devnet-deployer keeper; do
       bash -c "solana-keygen new --no-bip39-passphrase --silent --outfile /keys/$k.json >/dev/null && chmod 644 /keys/$k.json"
   fi
 done
-docker run -d --name tellslip-localnet -p 8899:8899 -p 8900:8900 -v "$PWD:/workdir" -w /workdir \
+# The validator needs io_uring, which the default seccomp profile blocks on CI runners.
+docker run -d --name tellslip-localnet --security-opt seccomp=unconfined -p 8899:8899 -p 8900:8900 -v "$PWD:/workdir" -w /workdir \
   --entrypoint bash "$IMAGE" docker/localnet/start.sh >/dev/null
 for _ in $(seq 1 90); do
   if curl -sf -X POST -H 'content-type: application/json' -d '{"jsonrpc":"2.0","id":1,"method":"getHealth"}' http://localhost:8899 | grep -q '"ok"'; then
