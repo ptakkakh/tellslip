@@ -2,7 +2,7 @@
 #
 #   docker compose run --rm anchor anchor build      build the program
 #   docker compose run --rm anchor anchor test       run the program tests
-#   docker compose up -d localnet                    local validator on :8899
+#   docker compose up -d localnet                    local validator on :8899 with the program and CPMM
 #   docker compose run --rm android                  debug APK into apps/mobile/dist
 #   docker compose run --rm android release          release APK (keystore from env)
 #   docker compose up -d keeper                      keeper against services/keeper/.env
@@ -25,20 +25,16 @@ services:
 
   localnet:
     <<: *anchor
-    # Agave 4 refuses 0.0.0.0, so bind to the container's own address.
-    entrypoint: ["sh", "-c"]
-    command:
-      - >
-        exec solana-test-validator
-        --reset
-        --ledger /ledger
-        --bind-address "$(hostname -i | cut -d' ' -f1)"
-        --rpc-port 8899
-        --log
+    # The Tellslip program and Raydium CPMM loaded at genesis: docker/localnet/start.sh.
+    # Build the program first (programs/tellslip/test.sh).
+    entrypoint: ["bash", "docker/localnet/start.sh"]
+    command: []
     ports:
       - "8899:8899"
       - "8900:8900"
     volumes:
+      - .:/workdir
+      - target:/workdir/target
       - ledger:/ledger
 
   android:
@@ -60,7 +56,9 @@ services:
       context: .
       dockerfile: services/keeper/Dockerfile
     image: tellslip-keeper
-    env_file: services/keeper/.env
+    env_file:
+      - path: services/keeper/.env
+        required: false
     environment:
       KEEPER_KEYPAIR_PATH: /run/secrets/keeper.json
     volumes:

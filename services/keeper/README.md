@@ -38,5 +38,19 @@ npm test
 docker compose up -d keeper        # from the repository root; mounts .keys/keeper.json
 ```
 
+## End to end on localnet
+
+```bash
+docker compose run --rm anchor programs/tellslip/test.sh   # builds target/deploy/tellslip.so
+docker compose up -d localnet                               # the program and Raydium CPMM from devnet
+npm run e2e                                                 # from services/keeper
+```
+
+The run creates the config, a practice coin with a CPMM pool and its LP
+burned, arms a guard for a fresh owner, has the two insiders sell 90%, and
+lets this keeper trip the guard and sell. It fails unless the owner ends with
+no tokens and the proceeds in their own account. The same tool makes practice
+coins on devnet (`src/cli.ts`); it refuses mainnet.
+
 `GET /health` answers 200 while ticks are fresh; `GET /status` shows the last
 tick. Deploy to Fly.io with `fly.toml` here, in two regions on mainnet.
