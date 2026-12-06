@@ -40,6 +40,17 @@ costs 0.15 SOL on devnet. With `CANARY_EVERY_MS` it runs a whole practice
 guard on itself on that schedule and shows the result on `/status`. Both
 refuse to start on mainnet.
 
+## The shadow log recorder
+
+`src/shadow` carries out [the frozen protocol](../../docs/shadow-log-protocol.md).
+`node dist/shadow.mjs record` (mainnet `RPC_URL`, `CG_PROXY_URL` pointing at the
+Worker's `/v1/cg`, `SHADOW_DIR`) finds new pools every 5 minutes, builds each
+default watch list 15 minutes after the first trade from chain data, and writes
+a sample of every watched account and reserve every 10 seconds. It sends no
+transaction. `node dist/shadow.mjs summarize` replays the rule over the samples
+and writes `trials.csv`, `summary.json` and `summary.md` to `OUT_DIR`. CoinGecko
+responses are not stored, only the hash of each top-holders answer.
+
 ## Run
 
 ```bash

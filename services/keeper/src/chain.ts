@@ -5,7 +5,8 @@ import {
   type Base64EncodedBytes,
   type Rpc,
   type SolanaRpcApi,
-  createSolanaRpc,
+  createDefaultRpcTransport,
+  createSolanaRpcFromTransport,
   getBase58Decoder,
   getBase64Encoder,
 } from '@solana/kit';
@@ -28,10 +29,25 @@ export type Account = { address: Address; owner: Address; data: Uint8Array; lamp
 const b64 = getBase64Encoder();
 const toBytes = (d: readonly [string, string] | readonly [Base64EncodedBytes, 'base64']) => new Uint8Array(b64.encode(d[0]));
 
+/** Retries rate-limited calls (HTTP 429) with backoff, up to 6 times. */
+function retrying<T extends (...a: never[]) => Promise<unknown>>(transport: T): T {
+  return (async (...args: Parameters<T>) => {
+    for (let i = 0; ; i++) {
+      try {
+        return await transport(...args);
+      } catch (e) {
+        const status = (e as { context?: { statusCode?: number } }).context?.statusCode;
+        if (status !== 429 || i >= 5) throw e;
+        await new Promise((r) => setTimeout(r, 500 * 2 ** i));
+      }
+    }
+  }) as T;
+}
+
 export class Chain {
   readonly rpc: Rpc<SolanaRpcApi>;
   constructor(readonly url: string, readonly program: Address = TELLSLIP_PROGRAM_ADDRESS) {
-    this.rpc = createSolanaRpc(url);
+    this.rpc = createSolanaRpcFromTransport(retrying(createDefaultRpcTransport({ url })));
   }
 
   async slot(): Promise<bigint> {
