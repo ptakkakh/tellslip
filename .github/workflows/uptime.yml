@@ -1,0 +1,66 @@
+# Every hour: is the Worker up, is the mainnet keeper ticking, did the devnet
+# canary sell? One line per check goes to data/canary/uptime.jsonl on the
+# uptime-data branch, bad results included. Unset URLs are skipped.
+name: Uptime
+
+on:
+  schedule:
+    - cron: "17 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: uptime
+  cancel-in-progress: false
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+      - name: Check
+        env:
+          WORKER_URL: ${{ vars.WORKER_URL }}
+          KEEPER_URL: ${{ vars.KEEPER_URL }}
+          KEEPER_DEVNET_URL: ${{ vars.KEEPER_DEVNET_URL }}
+        run: |
+          at="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+          probe() {
+            local name="$1" url="$2"
+            [ -n "$url" ] || return 0
+            local code body
+            body="$(curl -s -m 20 -w '\n%{http_code}' "$url" || true)"
+            code="$(echo "$body" | tail -1)"
+            body="$(echo "$body" | sed '$d' | head -c 4000)"
+            jq -cn --arg at "$at" --arg name "$name" --arg code "$code" --arg body "$body" \
+              '{at:$at,check:$name,http:($code|tonumber? // 0),body:($body|fromjson? // $body)}' >> "$RUNNER_TEMP/lines.jsonl"
+          }
+          probe worker "${WORKER_URL:+$WORKER_URL/health}"
+          probe keeper "${KEEPER_URL:+$KEEPER_URL/status}"
+          probe canary "${KEEPER_DEVNET_URL:+$KEEPER_DEVNET_URL/status}"
+          touch "$RUNNER_TEMP/lines.jsonl"
+          cat "$RUNNER_TEMP/lines.jsonl"
+      - name: Record
+        run: |
+          [ -s "$RUNNER_TEMP/lines.jsonl" ] || exit 0
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          if git ls-remote --exit-code --heads origin uptime-data >/dev/null; then
+            git worktree add "$RUNNER_TEMP/data" origin/uptime-data
+            git -C "$RUNNER_TEMP/data" switch -c uptime-data
+          else
+            git worktree add --detach "$RUNNER_TEMP/data"
+            git -C "$RUNNER_TEMP/data" switch --orphan uptime-data
+          fi
+          mkdir -p "$RUNNER_TEMP/data/data/canary"
+          cat "$RUNNER_TEMP/lines.jsonl" >> "$RUNNER_TEMP/data/data/canary/uptime.jsonl"
+          git -C "$RUNNER_TEMP/data" add data/canary/uptime.jsonl
+          git -C "$RUNNER_TEMP/data" commit -q -m "chore(release): uptime $(date -u +%Y-%m-%dT%H:%MZ)"
+          git -C "$RUNNER_TEMP/data" push -q origin uptime-data
