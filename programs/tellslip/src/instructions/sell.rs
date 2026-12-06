@@ -1,5 +1,5 @@
 use anchor_lang::prelude::*;
-use anchor_spl::token_interface::{Mint, TokenAccount, TokenInterface};
+use anchor_spl::token_interface::TokenAccount;
 use solana_program::{
     instruction::{AccountMeta, Instruction},
     program::invoke_signed,
@@ -7,7 +7,7 @@ use solana_program::{
 
 use crate::{
     constants::*,
-    cpmm,
+    dex,
     error::TellslipError,
     instructions::guard::{lp_now, readings},
     math,
@@ -48,43 +48,34 @@ pub struct Sell<'info> {
     pub owner_token_account: Box<InterfaceAccount<'info, TokenAccount>>,
     #[account(mut, address = guard.owner_quote_account @ TellslipError::NotOwnerAta)]
     pub owner_quote_account: Box<InterfaceAccount<'info, TokenAccount>>,
+    /// CHECK: checked against the guard; the pool program reads it.
+    #[account(address = guard.pool @ TellslipError::GuardMismatch)]
+    pub pool_state: UncheckedAccount<'info>,
     /// CHECK: the pool program recorded in the watch, which the config allows.
     #[account(address = watch.dex_program @ TellslipError::DexNotAllowed)]
     pub dex_program: UncheckedAccount<'info>,
-    /// CHECK: the pool's vault authority; the pool program checks it.
-    pub dex_authority: UncheckedAccount<'info>,
-    /// CHECK: the pool's fee config; the pool program checks it.
-    pub amm_config: UncheckedAccount<'info>,
-    /// CHECK: checked against the guard.
-    #[account(mut, address = guard.pool @ TellslipError::GuardMismatch)]
-    pub pool_state: UncheckedAccount<'info>,
-    #[account(mut, address = watch.base_vault @ TellslipError::GuardMismatch)]
-    pub base_vault: Box<InterfaceAccount<'info, TokenAccount>>,
-    #[account(mut, address = watch.quote_vault @ TellslipError::GuardMismatch)]
-    pub quote_vault: Box<InterfaceAccount<'info, TokenAccount>>,
-    pub token_program: Interface<'info, TokenInterface>,
-    pub quote_token_program: Interface<'info, TokenInterface>,
-    #[account(address = guard.mint @ TellslipError::GuardMismatch)]
-    pub mint: Box<InterfaceAccount<'info, Mint>>,
-    #[account(address = watch.quote_mint @ TellslipError::GuardMismatch)]
-    pub quote_mint: Box<InterfaceAccount<'info, Mint>>,
-    /// CHECK: the pool's price observation account; the pool program checks it.
-    #[account(mut)]
-    pub observation_state: UncheckedAccount<'info>,
 }
 
 /// Sells the armed amount into the pool. The guard must be tripped and the
 /// condition must still hold; proceeds go to the owner's quote account in
 /// this transaction, at no less than the floor. The guard then closes.
+///
+/// Remaining accounts: the guard's watched token accounts in order, then the
+/// pool program's own accounts for its sell, in its order, with the guard in
+/// place of the trader. The program does not trust that list: it checks the
+/// outcome on the owner's two accounts after the call.
 pub fn handle_sell<'info>(ctx: Context<'info, Sell<'info>>) -> Result<()> {
     let clock = Clock::get()?;
     let a = &ctx.accounts;
     let g = &a.guard;
     require!(clock.unix_timestamp < g.expires_at, TellslipError::Expired);
     require!(a.config.dex_allowed(a.dex_program.key), TellslipError::DexNotAllowed);
+    let n = g.watched.len();
+    require!(ctx.remaining_accounts.len() > n, TellslipError::WatchedMismatch);
+    let (watched, dex_accounts) = ctx.remaining_accounts.split_at(n);
 
     // Promise 2: only after the trigger, and only while it still holds.
-    let r = readings(g, ctx.remaining_accounts)?;
+    let r = readings(g, watched)?;
     let holds = math::condition(&r, g.lp_baseline, lp_now(g, &a.pool_state)?);
     require!(g.status == STATUS_TRIPPED && holds, TellslipError::NotTripped);
     if clock.slot < g.tripped_slot.saturating_add(a.config.keeper_window_slots as u64) {
@@ -102,41 +93,19 @@ pub fn handle_sell<'info>(ctx: Context<'info, Sell<'info>>) -> Result<()> {
         .ok_or(TellslipError::NotEnoughCheckpoints)?;
     let (tokens_before, quote_before) = (ota.amount, a.owner_quote_account.amount);
 
+    // The sale goes into the guarded pool, nowhere else.
+    let guard_key = g.key();
+    require!(dex_accounts.iter().any(|i| i.key == a.pool_state.key), TellslipError::GuardMismatch);
     let ix = Instruction {
         program_id: a.dex_program.key(),
-        accounts: vec![
-            AccountMeta::new_readonly(g.key(), true),
-            AccountMeta::new_readonly(a.dex_authority.key(), false),
-            AccountMeta::new_readonly(a.amm_config.key(), false),
-            AccountMeta::new(a.pool_state.key(), false),
-            AccountMeta::new(ota.key(), false),
-            AccountMeta::new(a.owner_quote_account.key(), false),
-            AccountMeta::new(a.base_vault.key(), false),
-            AccountMeta::new(a.quote_vault.key(), false),
-            AccountMeta::new_readonly(a.token_program.key(), false),
-            AccountMeta::new_readonly(a.quote_token_program.key(), false),
-            AccountMeta::new_readonly(a.mint.key(), false),
-            AccountMeta::new_readonly(a.quote_mint.key(), false),
-            AccountMeta::new(a.observation_state.key(), false),
-        ],
-        data: cpmm::swap_data(amount_in, floor),
+        accounts: dex_accounts
+            .iter()
+            .map(|i| AccountMeta { pubkey: *i.key, is_signer: *i.key == guard_key, is_writable: i.is_writable })
+            .collect(),
+        data: dex::sell_data(a.watch.dex_kind, amount_in, floor)?,
     };
-    let infos = [
-        g.to_account_info(),
-        a.dex_authority.to_account_info(),
-        a.amm_config.to_account_info(),
-        a.pool_state.to_account_info(),
-        ota.to_account_info(),
-        a.owner_quote_account.to_account_info(),
-        a.base_vault.to_account_info(),
-        a.quote_vault.to_account_info(),
-        a.token_program.to_account_info(),
-        a.quote_token_program.to_account_info(),
-        a.mint.to_account_info(),
-        a.quote_mint.to_account_info(),
-        a.observation_state.to_account_info(),
-        a.dex_program.to_account_info(),
-    ];
+    let mut infos = dex_accounts.to_vec();
+    infos.push(a.dex_program.to_account_info());
     let (owner, mint, bump) = (g.owner, g.mint, g.bump);
     let seeds: &[&[u8]] = &[GUARD_SEED, owner.as_ref(), mint.as_ref(), &[bump]];
     invoke_signed(&ix, &infos, &[seeds])?;
@@ -147,6 +116,7 @@ pub fn handle_sell<'info>(ctx: Context<'info, Sell<'info>>) -> Result<()> {
     let a = &ctx.accounts;
     let sold = tokens_before.checked_sub(a.owner_token_account.amount).ok_or(TellslipError::OverSold)?;
     require!(sold <= amount_in, TellslipError::OverSold);
+    require!(sold == amount_in, TellslipError::SaleIncomplete);
     let proceeds = a.owner_quote_account.amount.checked_sub(quote_before).ok_or(TellslipError::BelowFloor)?;
     require!(proceeds >= floor, TellslipError::BelowFloor);
 

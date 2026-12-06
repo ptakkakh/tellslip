@@ -42,7 +42,7 @@ the toolchain is the same on every machine and in CI.
 | `android` | JDK 21, Node 22, Android SDK 37 and NDK 27.1: builds the APK into `apps/mobile/dist/` |
 
 ```bash
-docker compose run --rm anchor anchor build
+docker compose run --rm anchor programs/tellslip/test.sh   # build, test, clippy
 docker compose up -d localnet
 docker compose run --rm android            # debug APK, x86_64
 adb install -r apps/mobile/dist/app-debug.apk
@@ -80,6 +80,13 @@ part adds its own tests; CI runs all of them on every pull request
 (`.github/workflows/ci.yml`).
 
 ## Things that are easy to get wrong
+
+- **Stale program builds.** The Docker VM clock can run minutes ahead of
+  Windows, so cargo takes a file you just edited for older than its last build
+  and runs the old tests. `programs/tellslip/test.sh` always rebuilds the crate.
+- **Native wSOL.** A wSOL token account without `is_native` and the lamports
+  behind its balance breaks any program that moves SOL; tests build them with
+  `put_wsol`.
 
 - **Long paths on Windows.** The native C++ build of React Native 0.88 writes
   object files with paths over 260 characters, and the Android NDK's ninja

@@ -3,9 +3,11 @@
 
 pub mod constants;
 pub mod cpmm;
+pub mod dex;
 pub mod error;
 pub mod instructions;
 pub mod math;
+pub mod pumpswap;
 pub mod state;
 pub mod token;
 

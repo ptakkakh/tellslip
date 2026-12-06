@@ -45,14 +45,33 @@ Watched wallets are in two classes, each with its own sum.
 ## The price floor
 
 Anyone can call `observe` to write a checkpoint of the pool's reserves, at most
-one per slot. After a trip the program averages the checkpoints taken since the
-trip, at least 3 of them. For a sale of `a` tokens into averaged reserves `x'`
-(token) and `y'` (quote), fair output is `y' * a / (x' + a)`, and the minimum
-accepted is 94% of it. CoinGecko and oracles play no part in the price.
+one per slot. Reserves are what the pool prices with: Raydium CPMM vaults
+without the fees held in them, PumpSwap's base vault and its quote vault plus
+the pool's virtual quote reserves. After a trip the program averages the
+checkpoints taken since the trip, at least 3 of them. For a sale of `a` tokens
+into averaged reserves `x'` (token) and `y'` (quote), fair output is
+`y' * a / (x' + a)`, and the minimum accepted is 94% of it. CoinGecko and
+oracles play no part in the price.
 
-The program then checks the result itself: the owner's token account fell by
-no more than the armed amount and the owner's quote account rose by at least
-the floor, whatever the pool program did.
+## How a sale runs
+
+The pools Tellslip sells into are Raydium CPMM and PumpSwap. Their sell
+instructions take different accounts, and PumpSwap's list has changed more
+than once, so `sell` takes the pool program's accounts from whoever sends it,
+with the guard in place of the trader, and passes them on. It trusts none of
+that list. Before the call it checks the trigger, the keeper window, that the
+guard is still the delegate and that the guarded pool is in the list. After
+the call it checks the outcome on the owner's two accounts:
+
+- the token account fell by exactly the armed amount (`SaleIncomplete`,
+  `OverSold` otherwise);
+- the quote account rose by at least the floor (`BelowFloor` otherwise).
+
+Both accounts were fixed when the guard was armed, so a list that routes the
+proceeds anywhere else fails. The pool program also gets the floor as its own
+minimum, so a price pushed down just before the sale makes it refuse first.
+Real sales through both programs, as deployed on devnet, are tested in
+`programs/tellslip/tests/cpmm.rs` and `pumpswap.rs`.
 
 ## Arming is refused when
 
@@ -76,7 +95,7 @@ the floor, whatever the pool program did.
 | `observe` | anyone | Writes a reserve checkpoint to `Watch` |
 | `arm` | owner | Approves the exact amount to the guard, records watched accounts and baselines |
 | `trip` | anyone | Starts the hold, trips the guard once it held, clears it when the condition stops |
-| `sell` | keeper for 75 slots after the trip, then anyone | Swaps the armed amount in the pool with the floor as minimum, proceeds to the owner's associated token account, then closes the guard and returns its rent to the owner |
+| `sell` | keeper for 75 slots after the trip, then anyone | Sells the armed amount in the guarded pool with the floor as minimum, checks the owner received at least the floor, then closes the guard and returns its rent to the owner |
 | `close_guard`, `revoke_all` | owner | Close guards and revoke their approvals |
 | `expire` | anyone, after 30 days | Closes the guard and returns its rent. The approval stays in the wallet with nothing able to use it, until the owner revokes it |
 | `extend` | owner | A new 30 days with a refreshed watch list, while not tripped |

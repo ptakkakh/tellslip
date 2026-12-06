@@ -2,27 +2,24 @@
 //! `tests/fixtures/README.md`). The pool is created with CPMM's own
 //! `initialize`, its LP burned, and the insiders dump through the pool itself.
 
+mod common;
+
 use anchor_lang::{
     prelude::{Clock, Pubkey},
     solana_program::{instruction::{AccountMeta, Instruction}, system_program},
-    AccountDeserialize, InstructionData, ToAccountMetas,
+    AccountDeserialize,
 };
 use anchor_spl::associated_token::get_associated_token_address_with_program_id as ata;
+use common::*;
 use litesvm::LiteSVM;
-use solana_account::Account;
 use solana_keypair::Keypair;
-use solana_message::{Message, VersionedMessage};
 use solana_signer::Signer;
-use solana_transaction::versioned::VersionedTransaction;
 use tellslip::{constants::*, cpmm, error::TellslipError, state::*, InitConfigArgs, Limits};
 
-const TOKEN: Pubkey = anchor_spl::token::ID;
 const CPMM: Pubkey = anchor_lang::pubkey!("DRaycpLY18LhpbydsBWbVJtxpNv9oXPgjRSfpF2bWpYb");
 const AMM_CONFIG: Pubkey = anchor_lang::pubkey!("5MxLgy9oPdTC3YgkiePHqr3EoCRD9uLVYRQS2ANAs7wy");
 const POOL_FEE: Pubkey = anchor_lang::pubkey!("3oE58BKVt8KuYkGxx8zBojugnymWmBiyafWgMrnb6eYy");
-const COMPUTE_BUDGET: Pubkey = anchor_lang::pubkey!("ComputeBudget111111111111111111111111111111");
 const INITIALIZE: [u8; 8] = [175, 175, 109, 31, 13, 152, 155, 237];
-const SOL: u64 = 1_000_000_000;
 /// 1,000 tokens at 6 decimals.
 const K: u64 = 1_000_000_000;
 
@@ -42,68 +39,6 @@ struct Env {
     owner_qa: Pubkey,
     /// (token account, wallet, class, the wallet's quote account)
     watched: Vec<(Pubkey, Keypair, u8, Pubkey)>,
-}
-
-// ---------- raw accounts ----------
-
-fn mint_data(supply: u64) -> Vec<u8> {
-    let mut d = vec![0u8; 82];
-    d[36..44].copy_from_slice(&supply.to_le_bytes());
-    d[44] = 6;
-    d[45] = 1;
-    d
-}
-
-fn token_data(mint: &Pubkey, owner: &Pubkey, amount: u64) -> Vec<u8> {
-    let mut d = vec![0u8; 165];
-    d[0..32].copy_from_slice(mint.as_ref());
-    d[32..64].copy_from_slice(owner.as_ref());
-    d[64..72].copy_from_slice(&amount.to_le_bytes());
-    d[108] = 1;
-    d
-}
-
-fn put(svm: &mut LiteSVM, key: Pubkey, owner: Pubkey, data: Vec<u8>) {
-    let lamports = svm.minimum_balance_for_rent_exemption(data.len()).max(1);
-    svm.set_account(key, Account { lamports, data, owner, executable: false, rent_epoch: 0 }).unwrap();
-}
-
-fn amount(svm: &LiteSVM, key: &Pubkey) -> u64 {
-    let d = svm.get_account(key).unwrap().data;
-    u64::from_le_bytes(d[64..72].try_into().unwrap())
-}
-
-fn delegate(svm: &LiteSVM, key: &Pubkey) -> Option<Pubkey> {
-    let d = svm.get_account(key).unwrap().data;
-    (u32::from_le_bytes(d[72..76].try_into().unwrap()) == 1).then(|| Pubkey::new_from_array(d[76..108].try_into().unwrap()))
-}
-
-// ---------- transactions ----------
-
-fn send(svm: &mut LiteSVM, ix: Instruction, signers: &[&Keypair]) -> Result<(), String> {
-    svm.expire_blockhash();
-    let mut cu = vec![2u8];
-    cu.extend_from_slice(&1_400_000u32.to_le_bytes());
-    let budget = Instruction::new_with_bytes(COMPUTE_BUDGET, &cu, vec![]);
-    let msg = Message::new_with_blockhash(&[budget, ix], Some(&signers[0].pubkey()), &svm.latest_blockhash());
-    let tx = VersionedTransaction::try_new(VersionedMessage::Legacy(msg), signers).unwrap();
-    svm.send_transaction(tx).map(|_| ()).map_err(|e| format!("{:?} {:?}", e.err, e.meta.logs))
-}
-
-fn assert_err(res: Result<(), String>, e: TellslipError) {
-    let code = 6000 + e as u32;
-    let msg = res.expect_err("expected the transaction to fail");
-    assert!(msg.contains(&format!("Custom({code})")), "expected Custom({code}), got {msg}");
-}
-
-fn ix(data: impl InstructionData, accounts: impl ToAccountMetas, extra: Vec<AccountMeta>) -> Instruction {
-    let mut metas = accounts.to_account_metas(None);
-    metas.extend(extra);
-    Instruction::new_with_bytes(tellslip::id(), &data.data(), metas)
-}
-
-fn pda(seeds: &[&[u8]], program: &Pubkey) -> Pubkey {
-    Pubkey::find_program_address(seeds, program).0
 }
 
 fn guard_key(e: &Env) -> Pubkey {
@@ -146,18 +81,11 @@ fn swap(e: &mut Env, payer: &Keypair, sell_base: bool, from: Pubkey, to: Pubkey,
 /// the quote mint at token_0, otherwise at token_1.
 fn setup(quote_first: bool) -> Env {
     let mut svm = LiteSVM::new();
-    let bytes = include_bytes!(concat!(env!("CARGO_TARGET_TMPDIR"), "/../deploy/tellslip.so"));
-    svm.add_program(tellslip::id(), bytes).unwrap();
+    let admin = Keypair::new();
+    let pd = load_tellslip(&mut svm, &admin.pubkey());
     svm.add_program(CPMM, include_bytes!("fixtures/raydium_cpmm_devnet.so")).unwrap();
     put(&mut svm, AMM_CONFIG, CPMM, include_bytes!("fixtures/raydium_amm_config_0.bin").to_vec());
     put(&mut svm, POOL_FEE, TOKEN, include_bytes!("fixtures/raydium_create_pool_fee.bin").to_vec());
-
-    let admin = Keypair::new();
-    let pd = pda(&[tellslip::id().as_ref()], &anchor_lang::solana_program::bpf_loader_upgradeable::ID);
-    let mut acc = svm.get_account(&pd).unwrap();
-    acc.data[12] = 1;
-    acc.data[13..45].copy_from_slice(admin.pubkey().as_ref());
-    svm.set_account(pd, acc).unwrap();
 
     let (keeper, owner, creator) = (Keypair::new(), Keypair::new(), Keypair::new());
     for k in [&admin, &keeper, &owner, &creator] {
@@ -168,8 +96,8 @@ fn setup(quote_first: bool) -> Env {
     let (a, b) = (Pubkey::new_unique(), Pubkey::new_unique());
     let (lo, hi) = if a < b { (a, b) } else { (b, a) };
     let (quote_mint, mint) = if quote_first { (lo, hi) } else { (hi, lo) };
-    put(&mut svm, mint, TOKEN, mint_data(1_000_000_000 * 1_000_000));
-    put(&mut svm, quote_mint, TOKEN, mint_data(1_000_000 * SOL));
+    put(&mut svm, mint, TOKEN, mint_data(1_000_000_000 * 1_000_000, 6));
+    put(&mut svm, quote_mint, TOKEN, mint_data(1_000_000 * SOL, 9));
 
     // The creator seeds 100M tokens against 100 SOL.
     let (base_in, quote_in) = (100_000 * K, 100 * SOL);
@@ -208,7 +136,7 @@ fn setup(quote_first: bool) -> Env {
         AccountMeta::new_readonly(TOKEN, false),
         AccountMeta::new_readonly(anchor_spl::associated_token::ID, false),
         AccountMeta::new_readonly(system_program::ID, false),
-        AccountMeta::new_readonly(anchor_lang::pubkey!("SysvarRent111111111111111111111111111111111"), false),
+        AccountMeta::new_readonly(RENT, false),
     ]);
     send(&mut svm, init, &[&creator]).expect("CPMM initialize");
 
@@ -325,18 +253,40 @@ fn observe(e: &mut Env, slot: u64) {
     send(&mut e.svm, i, &[&k]).expect("observe");
 }
 
-fn sell_ix(e: &Env, seller: &Pubkey, owner_quote_account: Pubkey) -> Instruction {
+/// CPMM's `swap_base_input` accounts with the guard as the trader.
+fn cpmm_accounts(e: &Env, owner_quote_account: Pubkey) -> Vec<AccountMeta> {
+    vec![
+        AccountMeta::new_readonly(guard_key(e), false),
+        AccountMeta::new_readonly(cpmm::authority(&CPMM), false),
+        AccountMeta::new_readonly(AMM_CONFIG, false),
+        AccountMeta::new(e.pool, false),
+        AccountMeta::new(e.owner_ta, false),
+        AccountMeta::new(owner_quote_account, false),
+        AccountMeta::new(e.base_vault, false),
+        AccountMeta::new(e.quote_vault, false),
+        AccountMeta::new_readonly(TOKEN, false),
+        AccountMeta::new_readonly(TOKEN, false),
+        AccountMeta::new_readonly(e.mint, false),
+        AccountMeta::new_readonly(e.quote_mint, false),
+        AccountMeta::new(e.observation, false),
+    ]
+}
+
+fn sell_with(e: &Env, seller: &Pubkey, owner_quote_account: Pubkey, dex: Vec<AccountMeta>) -> Instruction {
+    let mut extra = watched_metas(e);
+    extra.extend(dex);
     ix(
         tellslip::instruction::Sell {},
         tellslip::accounts::Sell {
             seller: *seller, config: e.config, guard: guard_key(e), owner: e.owner.pubkey(), watch: e.watch,
-            owner_token_account: e.owner_ta, owner_quote_account, dex_program: CPMM,
-            dex_authority: cpmm::authority(&CPMM), amm_config: AMM_CONFIG, pool_state: e.pool,
-            base_vault: e.base_vault, quote_vault: e.quote_vault, token_program: TOKEN, quote_token_program: TOKEN,
-            mint: e.mint, quote_mint: e.quote_mint, observation_state: e.observation,
+            owner_token_account: e.owner_ta, owner_quote_account, pool_state: e.pool, dex_program: CPMM,
         },
-        watched_metas(e),
+        extra,
     )
+}
+
+fn sell_ix(e: &Env, seller: &Pubkey, owner_quote_account: Pubkey) -> Instruction {
+    sell_with(e, seller, owner_quote_account, cpmm_accounts(e, owner_quote_account))
 }
 
 /// Both insiders sell 90% of their tokens through the pool, then the guard
@@ -430,6 +380,33 @@ fn proceeds_go_only_to_the_owner() {
     put(&mut e.svm, other, TOKEN, token_data(&e.quote_mint, &e.owner.pubkey(), 0));
     let i = sell_ix(&e, &k.pubkey(), other);
     assert_err(send(&mut e.svm, i, &[&k]), TellslipError::NotOwnerAta);
+}
+
+#[test]
+fn proceeds_routed_elsewhere_inside_the_swap_fail() {
+    let mut e = setup(true);
+    arm(&mut e);
+    insiders_dump_and_trip(&mut e);
+    let k = e.keeper.insecure_clone();
+    // The owner's account is named to Tellslip, but the swap pays the keeper.
+    let theirs = Pubkey::new_unique();
+    put(&mut e.svm, theirs, TOKEN, token_data(&e.quote_mint, &k.pubkey(), 0));
+    let i = sell_with(&e, &k.pubkey(), e.owner_qa, cpmm_accounts(&e, theirs));
+    assert_err(send(&mut e.svm, i, &[&k]), TellslipError::BelowFloor);
+    assert_eq!(amount(&e.svm, &theirs), 0);
+    assert_eq!(amount(&e.svm, &e.owner_ta), 1_000 * K);
+}
+
+#[test]
+fn a_sale_into_another_pool_fails() {
+    let mut e = setup(true);
+    arm(&mut e);
+    insiders_dump_and_trip(&mut e);
+    let k = e.keeper.insecure_clone();
+    let mut dex = cpmm_accounts(&e, e.owner_qa);
+    dex[3] = AccountMeta::new(Pubkey::new_unique(), false);
+    let i = sell_with(&e, &k.pubkey(), e.owner_qa, dex);
+    assert_err(send(&mut e.svm, i, &[&k]), TellslipError::GuardMismatch);
 }
 
 #[test]

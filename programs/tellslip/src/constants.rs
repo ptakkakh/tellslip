@@ -44,3 +44,4 @@ pub const STATUS_TRIPPED: u8 = 1;
 
 /// Pool kinds a `Watch` can read.
 pub const DEX_RAYDIUM_CPMM: u8 = 0;
+pub const DEX_PUMPSWAP: u8 = 1;

@@ -3,7 +3,7 @@ use anchor_spl::token_interface::{self, Revoke, TokenAccount, TokenInterface};
 
 use crate::{
     constants::*,
-    cpmm::Pool,
+    dex::PoolView,
     error::TellslipError,
     instructions::arm::build_watched,
     math::{self, Hold, Reading},
@@ -45,7 +45,7 @@ pub fn lp_now(guard: &Guard, pool_state: &AccountInfo) -> Result<u64> {
     if guard.lp_baseline == 0 {
         return Ok(0);
     }
-    Ok(Pool::read(&pool_state.try_borrow_data()?)?.lp_supply)
+    Ok(PoolView::read(&pool_state.try_borrow_data()?)?.lp_supply)
 }
 
 /// Releases the guard's quote value from the global limit.
@@ -212,7 +212,7 @@ pub fn handle_extend<'info>(ctx: Context<'info, Extend<'info>>, classes: Vec<u8>
     let g = &ctx.accounts.guard;
     require!(g.status == STATUS_ARMED, TellslipError::AlreadyTripped);
     let watched = build_watched(&g.owner, &g.owner_token_account, &g.mint, &classes, ctx.remaining_accounts)?;
-    let lp = if g.lp_baseline == 0 { 0 } else { Pool::read(&ctx.accounts.pool_state.try_borrow_data()?)?.lp_supply };
+    let lp = if g.lp_baseline == 0 { 0 } else { PoolView::read(&ctx.accounts.pool_state.try_borrow_data()?)?.lp_supply };
     let g = &mut ctx.accounts.guard;
     g.watched = watched;
     g.lp_baseline = lp;

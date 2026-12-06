@@ -6,7 +6,7 @@ use anchor_spl::{
 
 use crate::{
     constants::*,
-    cpmm::Pool,
+    dex::PoolView,
     error::TellslipError,
     instructions::watch::reserves,
     math::amount_out,
@@ -124,8 +124,8 @@ pub fn handle_arm<'info>(ctx: Context<'info, Arm<'info>>, amount: u64, classes: 
         *pool_info.owner == a.watch.dex_program && config.dex_allowed(pool_info.owner),
         TellslipError::DexNotAllowed
     );
-    let pool = Pool::read(&pool_info.try_borrow_data()?)?;
-    require!(pool.swaps_enabled(), TellslipError::PoolSwapDisabled);
+    let pool = PoolView::read(&pool_info.try_borrow_data()?)?;
+    require!(pool.swaps_enabled, TellslipError::PoolSwapDisabled);
     let qi = a.watch.quote_index as usize;
     let (base, quote) = reserves(&a.watch, &pool, a.base_vault.amount, a.quote_vault.amount);
     require!(quote >= config.min_pool_quote[qi], TellslipError::PoolTooSmall);

@@ -62,4 +62,6 @@ pub enum TellslipError {
     OverSold,
     #[msg("Arithmetic overflow")]
     Overflow,
+    #[msg("The sale did not sell exactly the armed amount")]
+    SaleIncomplete,
 }

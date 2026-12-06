@@ -264,18 +264,18 @@ fn trip(e: &mut Env, signer: &Keypair) -> Result<(), String> {
     send(&mut e.svm, i, &[signer])
 }
 
+/// The CPMM accounts never get used here: every sale in this file stops
+/// before the swap. `tests/cpmm.rs` runs the real one.
 fn sell_ix(e: &Env, seller: &Pubkey) -> Instruction {
+    let mut extra = watched_metas(e);
+    extra.push(AccountMeta::new(e.pool, false));
     ix(
         tellslip::instruction::Sell {},
         tellslip::accounts::Sell {
             seller: *seller, config: e.config, guard: guard_key(e), owner: e.owner.pubkey(), watch: e.watch,
-            owner_token_account: e.owner_ta, owner_quote_account: e.owner_qa, dex_program: CPMM,
-            dex_authority: tellslip::cpmm::authority(&CPMM), amm_config: Pubkey::new_unique(),
-            pool_state: e.pool, base_vault: e.base_vault, quote_vault: e.quote_vault,
-            token_program: TOKEN, quote_token_program: TOKEN, mint: e.mint, quote_mint: e.quote_mint,
-            observation_state: Pubkey::new_unique(),
+            owner_token_account: e.owner_ta, owner_quote_account: e.owner_qa, pool_state: e.pool, dex_program: CPMM,
         },
-        watched_metas(e),
+        extra,
     )
 }
 

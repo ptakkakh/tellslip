@@ -3,7 +3,7 @@ use anchor_spl::token_interface::TokenAccount;
 
 use crate::{
     constants::*,
-    cpmm::Pool,
+    dex::PoolView,
     error::TellslipError,
     state::{Checkpoint, Config, Watch},
 };
@@ -25,12 +25,12 @@ pub fn handle_init_watch(ctx: Context<InitWatch>) -> Result<()> {
     let config = &ctx.accounts.config;
     let pool_info = &ctx.accounts.pool_state;
     require!(config.dex_allowed(pool_info.owner), TellslipError::DexNotAllowed);
-    let pool = Pool::read(&pool_info.try_borrow_data()?)?;
+    let pool = PoolView::read(&pool_info.try_borrow_data()?)?;
 
-    let (quote_is_token_0, quote_index) = if let Some(i) = config.quote_index(&pool.mint_0) {
-        (true, i)
-    } else if let Some(i) = config.quote_index(&pool.mint_1) {
+    let (quote_is_token_0, quote_index) = if let Some(i) = config.quote_index(&pool.b.mint) {
         (false, i)
+    } else if let Some(i) = config.quote_index(&pool.a.mint).filter(|_| !pool.quote_must_be_b) {
+        (true, i)
     } else {
         return err!(TellslipError::QuoteNotAllowed);
     };
@@ -38,14 +38,11 @@ pub fn handle_init_watch(ctx: Context<InitWatch>) -> Result<()> {
     let w = &mut ctx.accounts.watch;
     w.pool = pool_info.key();
     w.dex_program = *pool_info.owner;
-    w.dex_kind = DEX_RAYDIUM_CPMM;
+    w.dex_kind = pool.kind;
     w.quote_is_token_0 = quote_is_token_0;
     w.quote_index = quote_index as u8;
-    if quote_is_token_0 {
-        (w.quote_mint, w.quote_vault, w.base_mint, w.base_vault) = (pool.mint_0, pool.vault_0, pool.mint_1, pool.vault_1);
-    } else {
-        (w.quote_mint, w.quote_vault, w.base_mint, w.base_vault) = (pool.mint_1, pool.vault_1, pool.mint_0, pool.vault_0);
-    }
+    let (quote, base) = if quote_is_token_0 { (pool.a, pool.b) } else { (pool.b, pool.a) };
+    (w.quote_mint, w.quote_vault, w.base_mint, w.base_vault) = (quote.mint, quote.vault, base.mint, base.vault);
     w.head = 0;
     w.count = 0;
     w.checkpoints = [Checkpoint::default(); RING];
@@ -53,14 +50,10 @@ pub fn handle_init_watch(ctx: Context<InitWatch>) -> Result<()> {
     Ok(())
 }
 
-/// Pool reserves without the fees that sit in the vaults.
-pub fn reserves(watch: &Watch, pool: &Pool, base_vault: u64, quote_vault: u64) -> (u64, u64) {
-    let (base_fees, quote_fees) = if watch.quote_is_token_0 {
-        (pool.fees_1, pool.fees_0)
-    } else {
-        (pool.fees_0, pool.fees_1)
-    };
-    (base_vault.saturating_sub(base_fees), quote_vault.saturating_sub(quote_fees))
+/// The reserves the pool prices with: vault balances without the fees that
+/// sit in them (CPMM), with the virtual quote reserves (PumpSwap).
+pub fn reserves(watch: &Watch, pool: &PoolView, base_vault: u64, quote_vault: u64) -> (u64, u64) {
+    pool.reserves(watch.quote_is_token_0, base_vault, quote_vault)
 }
 
 #[derive(Accounts)]
@@ -84,7 +77,7 @@ pub fn handle_observe(ctx: Context<Observe>) -> Result<()> {
     if w.count > 0 && w.last_slot() >= slot {
         return Ok(());
     }
-    let pool = Pool::read(&ctx.accounts.pool_state.try_borrow_data()?)?;
+    let pool = PoolView::read(&ctx.accounts.pool_state.try_borrow_data()?)?;
     let (base, quote) = reserves(w, &pool, ctx.accounts.base_vault.amount, ctx.accounts.quote_vault.amount);
     w.push(Checkpoint { slot, base, quote });
     Ok(())
