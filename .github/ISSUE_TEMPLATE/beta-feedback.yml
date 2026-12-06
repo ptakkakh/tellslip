@@ -1,0 +1,45 @@
+name: Beta feedback
+description: You tried Tellslip in the beta. Tell us what you saw, good or bad.
+labels: [beta]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thank you for testing. Everything here is public. Never paste a recovery phrase or a private key; a wallet address and transaction signatures are fine if you are happy to share them.
+  - type: dropdown
+    id: device
+    attributes:
+      label: Device
+      options:
+        - Solana Seeker
+        - Other Android phone
+        - Android emulator
+    validations:
+      required: true
+  - type: input
+    id: wallet
+    attributes:
+      label: Wallet you signed with
+      placeholder: "Seed Vault Wallet, Phantom, Solflare"
+    validations:
+      required: true
+  - type: checkboxes
+    id: done
+    attributes:
+      label: What you did
+      options:
+        - label: Ran the practice on devnet
+        - label: Guarded a real token on mainnet
+        - label: Got a sale and the receipt on the lock screen
+        - label: Used "Revoke all"
+  - type: textarea
+    id: consent
+    attributes:
+      label: The approval screen in your wallet
+      description: What did the wallet show when you guarded a token? Any warning? A screenshot helps most.
+  - type: textarea
+    id: notes
+    attributes:
+      label: What confused you, what you liked, what broke
+    validations:
+      required: true

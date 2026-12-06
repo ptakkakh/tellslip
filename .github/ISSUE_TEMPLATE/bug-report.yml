@@ -1,0 +1,57 @@
+name: Bug report
+description: Something in Tellslip does not work as it should.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        A sale before the watched wallets moved, a payout below the floor or to anyone but you, or anything else that puts funds at risk is a security issue: report it privately (see SECURITY.md), not here.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: What you did, what you expected, what you saw instead.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Open …
+        2. Tap …
+        3. …
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Tellslip version
+      description: Settings, at the bottom, or the APK file name.
+      placeholder: "0.1.0"
+    validations:
+      required: true
+  - type: dropdown
+    id: device
+    attributes:
+      label: Device
+      options:
+        - Solana Seeker
+        - Other Android phone
+        - Android emulator
+    validations:
+      required: true
+  - type: input
+    id: wallet
+    attributes:
+      label: Wallet
+      placeholder: "Seed Vault Wallet, Phantom, Solflare, Fake Wallet"
+  - type: input
+    id: tx
+    attributes:
+      label: Transaction signature, if there is one
+      description: Public on Solscan anyway. Never paste a recovery phrase or a private key.
+  - type: textarea
+    id: more
+    attributes:
+      label: Screenshots or anything else

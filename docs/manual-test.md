@@ -1,0 +1,65 @@
+# Manual test
+
+The checks a machine cannot make: what the wallet shows, what the lock screen
+shows, and how it feels to use under pressure. Run it on both emulators from
+[development.md](development.md) before each release. Beta testers with a
+Seeker run the last section and send a screen recording.
+
+Write down the build, the emulator or device, the wallet and the result of each
+step in the release pull request, or in `data/beta/` for testers.
+
+## Install from zero
+
+1. Wipe the emulator (`emulator -avd tellslip-34-aosp -wipe-data`).
+2. Install Fake Wallet, then the release APK from GitHub Releases.
+3. Open Tellslip. Expected: the bag list screen with one button to connect, no
+   sign-up, no tour.
+
+## Connect
+
+1. Tap connect and approve in the wallet.
+2. Expected: your address in mono, the bags of the wallet, the "Practice on
+   devnet" label where it applies.
+
+## Practice
+
+1. Tap "Rug a practice coin".
+2. Expected: the guard sheet with three lines, each watched wallet with its
+   source and time.
+3. Tap arm. Expected: the "This is what your wallet will show" screen, then the
+   wallet's own approval screen with the exact amount. Note any warning the
+   wallet shows, word for word.
+4. Wait for the practice dump. Expected: the countdown in a notification, then
+   the "you are out" receipt with the price kept and the time measured on chain.
+
+## Lock screen
+
+1. Arm a practice coin again and lock the emulator (power button in the side
+   bar, then set a PIN in Settings if none is set).
+2. Expected: the receipt appears on the lock screen with the amount, the
+   CoinGecko fact with its time, and no address.
+
+## Revoke all
+
+1. Arm two practice guards.
+2. Tap "Revoke all" on the main screen and approve in the wallet.
+3. Expected: both guards gone in the app, and no approval left for the guard's
+   delegate on the token accounts (check on Solscan, devnet).
+
+## Words
+
+Read every screen you saw aloud. Note anything that sounds like a verdict
+("safe", "verified"), a promise of speed, or a word a trader would not use.
+
+## On a Seeker (beta testers)
+
+These only exist on a real Seeker. Record the screen for each.
+
+1. Connect with Seeker Connect. Expected: the Seed Vault Wallet sheet, no
+   wallet picker.
+2. Arm a guard on mainnet for a small amount. Expected: Seed Vault's approval
+   screen, confirmed with a double press of the side button. Note its wording.
+3. Expected: the app knows the device holds a Seeker Genesis Token (the guard
+   count on the beta page goes up by one Seeker).
+4. Leave the app in the background for 10 minutes, then trigger a practice
+   dump. Expected: the countdown and the receipt arrive.

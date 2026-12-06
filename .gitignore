@@ -1,0 +1,38 @@
+/target
+**/node_modules
+**/dist
+*.log
+.DS_Store
+Thumbs.db
+
+# Expo and Android builds
+apps/mobile/.expo
+apps/mobile/android
+apps/mobile/ios
+apps/mobile/shots
+*.apk
+*.aab
+
+# Solana and Anchor
+.anchor
+test-ledger
+**/target/deploy/*-keypair.json
+*.keypair.json
+
+# Secrets: never in the repository (docs/development.md)
+.env*
+!.env.example
+!**/.env.example
+*.keystore
+*.jks
+google-services.json
+service-account*.json
+.dev.vars
+.wrangler
+
+# Local agent configuration
+CLAUDE.local.md
+.claude/settings.local.json
+**/.claude/settings.local.json
+.claude/scheduled_tasks.lock
+.claude/worktrees/

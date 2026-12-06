@@ -1,0 +1,64 @@
+# Local development in containers. See docs/development.md.
+#
+#   docker compose run --rm anchor anchor build      build the program
+#   docker compose run --rm anchor anchor test       run the program tests
+#   docker compose up -d localnet                    local validator on :8899
+#   docker compose run --rm android                  debug APK into apps/mobile/dist
+#   docker compose run --rm android release          release APK (keystore from env)
+#
+# The Android emulator reaches the host's localnet at http://10.0.2.2:8899.
+
+x-anchor: &anchor
+  image: quay.io/ottersec/anchor:v1.2.2
+  working_dir: /workdir
+  volumes:
+    - .:/workdir
+    - cargo-registry:/root/.cargo/registry
+    - cargo-git:/root/.cargo/git
+    - target:/workdir/target
+
+services:
+  anchor:
+    <<: *anchor
+    command: bash
+
+  localnet:
+    <<: *anchor
+    # Agave 4 refuses 0.0.0.0, so bind to the container's own address.
+    entrypoint: ["sh", "-c"]
+    command:
+      - >
+        exec solana-test-validator
+        --reset
+        --ledger /ledger
+        --bind-address "$(hostname -i | cut -d' ' -f1)"
+        --rpc-port 8899
+        --log
+    ports:
+      - "8899:8899"
+      - "8900:8900"
+    volumes:
+      - ledger:/ledger
+
+  android:
+    build: docker/android
+    image: tellslip-android
+    # Fewer cores means fewer parallel clang jobs; 16 run out of an 8 GB Docker VM.
+    cpuset: ${ANDROID_CPUS:-0-1}
+    environment:
+      ABIS: ${ABIS:-x86_64}
+    volumes:
+      - ./apps/mobile:/src/apps/mobile:ro
+      - ./apps/mobile/dist:/out
+      - android-work:/work
+      - gradle-cache:/root/.gradle
+      - npm-cache:/root/.npm
+
+volumes:
+  android-work:
+  gradle-cache:
+  npm-cache:
+  cargo-registry:
+  cargo-git:
+  target:
+  ledger:

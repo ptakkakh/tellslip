@@ -1,0 +1,57 @@
+# Contributing
+
+Thank you for helping. For anything bigger than a small fix, open an issue
+first, so we can agree on the approach before you spend time on it.
+
+Testing the beta is the most useful contribution of all: install the APK from
+[Releases](https://github.com/ptakkakh/tellslip/releases), follow
+[docs/beta.md](docs/beta.md) and open a **Beta feedback** issue with what you saw,
+including what went wrong.
+
+## Setup
+
+- Node.js: the version in `.nvmrc`, npm 11+.
+- Rust: the version in `rust-toolchain.toml`, for the program.
+- Android SDK with an emulator, for the app. [docs/development.md](docs/development.md)
+  lists the emulators we test on and how to start them.
+
+```bash
+npm install            # at the root: the git hooks (lefthook)
+npm run check          # copy lint and commit subjects
+```
+
+[docs/development.md](docs/development.md) explains the layout, the clusters
+(devnet for practice, mainnet for the beta) and what is easy to get wrong.
+
+## Before a pull request
+
+Run the tests of every part you touched, and `npm run check` at the root.
+Anything visible needs screenshots from the emulator, before and after:
+[docs/qa.md](docs/qa.md) explains how, and [docs/design.md](docs/design.md) the
+rules they are checked against.
+
+## Commits
+
+Subjects follow [Conventional Commits](https://www.conventionalcommits.org/):
+`type(scope): what changed`, lowercase after the colon.
+
+- Types: `feat`, `fix`, `perf`, `refactor`, `style`, `docs`, `test`,
+  `build`, `ci`, `chore`, `revert`.
+- Scopes are the part touched: `app`, `program`, `sdk`, `worker`, `keeper`,
+  `shadow`, `site`, `docs`, `ci`, `release`, …
+
+CI checks every subject in a pull request. Changes testers will notice also go
+into `CHANGELOG.md`, in plain words: that section becomes the release notes.
+
+## Rules that keep Tellslip trustworthy
+
+- The program sells only the amount the owner armed, only after the watched
+  wallets start dumping, and pays only the owner. A change that loosens any of
+  the three needs an issue first.
+- No API key, keystore or keypair in the repository or in the APK. The CoinGecko
+  key lives only in the Worker.
+- CoinGecko data is shown as facts with their time and source, never as a
+  verdict, and never kept longer than 24 hours ([docs/coingecko.md](docs/coingecko.md)).
+- Results are committed raw, in `data/`. A run that went badly is still data.
+
+Security issues go to [SECURITY.md](SECURITY.md), not to public issues.

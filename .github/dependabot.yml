@@ -1,0 +1,27 @@
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      tools:
+        patterns: ["*"]
+  # The wallet stack is what judges and testers sign with: move it on
+  # purpose, with a fresh run on the emulators, not in a batch of updates.
+  - package-ecosystem: npm
+    directory: /apps/mobile
+    schedule:
+      interval: weekly
+    groups:
+      app:
+        patterns: ["*"]
+    ignore:
+      - dependency-name: "@solana-mobile/*"
+      - dependency-name: "@wallet-ui/*"
+      - dependency-name: "expo"
+      - dependency-name: "react-native"
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
