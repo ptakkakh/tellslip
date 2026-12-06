@@ -8,3 +8,4 @@
 *.jar binary
 *.keystore binary
 *.so binary
+*.bin binary

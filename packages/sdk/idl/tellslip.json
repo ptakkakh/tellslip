@@ -1,0 +1,1685 @@
+{
+  "address": "3Cc1c7rzLGhRik52cBMkMgN6BWjBjMJsvrgszLRfBk2x",
+  "metadata": {
+    "name": "tellslip",
+    "version": "0.1.0",
+    "spec": "0.1.0",
+    "description": "Sells an armed token amount once the wallets you watch start dumping, paying only the owner.",
+    "repository": "https://github.com/ptakkakh/tellslip"
+  },
+  "instructions": [
+    {
+      "name": "arm",
+      "docs": [
+        "Remaining accounts: the watched token accounts, in the order of `classes`."
+      ],
+      "discriminator": [
+        230,
+        51,
+        249,
+        116,
+        166,
+        65,
+        21,
+        70
+      ],
+      "accounts": [
+        {
+          "name": "owner",
+          "writable": true,
+          "signer": true
+        },
+        {
+          "name": "config",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  99,
+                  111,
+                  110,
+                  102,
+                  105,
+                  103
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "guard",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  103,
+                  117,
+                  97,
+                  114,
+                  100
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "owner"
+              },
+              {
+                "kind": "account",
+                "path": "mint"
+              }
+            ]
+          }
+        },
+        {
+          "name": "watch",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  119,
+                  97,
+                  116,
+                  99,
+                  104
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "watch.pool",
+                "account": "Watch"
+              }
+            ]
+          }
+        },
+        {
+          "name": "pool_state"
+        },
+        {
+          "name": "lp_mint"
+        },
+        {
+          "name": "mint"
+        },
+        {
+          "name": "owner_token_account",
+          "writable": true
+        },
+        {
+          "name": "quote_mint"
+        },
+        {
+          "name": "owner_quote_account",
+          "docs": [
+            "Proceeds go here and only here."
+          ],
+          "pda": {
+            "seeds": [
+              {
+                "kind": "account",
+                "path": "owner"
+              },
+              {
+                "kind": "account",
+                "path": "quote_token_program"
+              },
+              {
+                "kind": "account",
+                "path": "quote_mint"
+              }
+            ],
+            "program": {
+              "kind": "const",
+              "value": [
+                140,
+                151,
+                37,
+                143,
+                78,
+                36,
+                137,
+                241,
+                187,
+                61,
+                16,
+                41,
+                20,
+                142,
+                13,
+                131,
+                11,
+                90,
+                19,
+                153,
+                218,
+                255,
+                16,
+                132,
+                4,
+                142,
+                123,
+                216,
+                219,
+                233,
+                248,
+                89
+              ]
+            }
+          }
+        },
+        {
+          "name": "base_vault"
+        },
+        {
+          "name": "quote_vault"
+        },
+        {
+          "name": "token_program"
+        },
+        {
+          "name": "quote_token_program"
+        },
+        {
+          "name": "associated_token_program",
+          "address": "ATokenGPvbdGVxr1b2hvZbsiqW5xWH25efTNsLJA8knL"
+        },
+        {
+          "name": "system_program",
+          "address": "11111111111111111111111111111111"
+        }
+      ],
+      "args": [
+        {
+          "name": "amount",
+          "type": "u64"
+        },
+        {
+          "name": "classes",
+          "type": "bytes"
+        }
+      ]
+    },
+    {
+      "name": "close_guard",
+      "discriminator": [
+        132,
+        144,
+        16,
+        147,
+        0,
+        23,
+        60,
+        158
+      ],
+      "accounts": [
+        {
+          "name": "owner",
+          "writable": true,
+          "signer": true,
+          "relations": [
+            "guard"
+          ]
+        },
+        {
+          "name": "config",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  99,
+                  111,
+                  110,
+                  102,
+                  105,
+                  103
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "guard",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  103,
+                  117,
+                  97,
+                  114,
+                  100
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "guard.owner",
+                "account": "Guard"
+              },
+              {
+                "kind": "account",
+                "path": "guard.mint",
+                "account": "Guard"
+              }
+            ]
+          }
+        },
+        {
+          "name": "owner_token_account",
+          "writable": true
+        },
+        {
+          "name": "token_program"
+        }
+      ],
+      "args": []
+    },
+    {
+      "name": "expire",
+      "discriminator": [
+        243,
+        83,
+        205,
+        58,
+        57,
+        201,
+        247,
+        146
+      ],
+      "accounts": [
+        {
+          "name": "config",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  99,
+                  111,
+                  110,
+                  102,
+                  105,
+                  103
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "guard",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  103,
+                  117,
+                  97,
+                  114,
+                  100
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "guard.owner",
+                "account": "Guard"
+              },
+              {
+                "kind": "account",
+                "path": "guard.mint",
+                "account": "Guard"
+              }
+            ]
+          }
+        },
+        {
+          "name": "owner",
+          "writable": true
+        }
+      ],
+      "args": []
+    },
+    {
+      "name": "extend",
+      "docs": [
+        "Remaining accounts: the new watched token accounts, in the order of `classes`."
+      ],
+      "discriminator": [
+        228,
+        127,
+        0,
+        1,
+        227,
+        154,
+        54,
+        168
+      ],
+      "accounts": [
+        {
+          "name": "owner",
+          "signer": true,
+          "relations": [
+            "guard"
+          ]
+        },
+        {
+          "name": "guard",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  103,
+                  117,
+                  97,
+                  114,
+                  100
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "guard.owner",
+                "account": "Guard"
+              },
+              {
+                "kind": "account",
+                "path": "guard.mint",
+                "account": "Guard"
+              }
+            ]
+          }
+        },
+        {
+          "name": "pool_state"
+        }
+      ],
+      "args": [
+        {
+          "name": "classes",
+          "type": "bytes"
+        }
+      ]
+    },
+    {
+      "name": "init_config",
+      "discriminator": [
+        23,
+        235,
+        115,
+        232,
+        168,
+        96,
+        1,
+        231
+      ],
+      "accounts": [
+        {
+          "name": "admin",
+          "writable": true,
+          "signer": true
+        },
+        {
+          "name": "config",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  99,
+                  111,
+                  110,
+                  102,
+                  105,
+                  103
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "program",
+          "address": "3Cc1c7rzLGhRik52cBMkMgN6BWjBjMJsvrgszLRfBk2x"
+        },
+        {
+          "name": "program_data"
+        },
+        {
+          "name": "system_program",
+          "address": "11111111111111111111111111111111"
+        }
+      ],
+      "args": [
+        {
+          "name": "args",
+          "type": {
+            "defined": {
+              "name": "InitConfigArgs"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "init_watch",
+      "discriminator": [
+        121,
+        63,
+        131,
+        213,
+        190,
+        44,
+        55,
+        129
+      ],
+      "accounts": [
+        {
+          "name": "payer",
+          "writable": true,
+          "signer": true
+        },
+        {
+          "name": "config",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  99,
+                  111,
+                  110,
+                  102,
+                  105,
+                  103
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "watch",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  119,
+                  97,
+                  116,
+                  99,
+                  104
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "pool_state"
+              }
+            ]
+          }
+        },
+        {
+          "name": "pool_state"
+        },
+        {
+          "name": "system_program",
+          "address": "11111111111111111111111111111111"
+        }
+      ],
+      "args": []
+    },
+    {
+      "name": "observe",
+      "discriminator": [
+        204,
+        78,
+        178,
+        115,
+        194,
+        147,
+        65,
+        74
+      ],
+      "accounts": [
+        {
+          "name": "watch",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  119,
+                  97,
+                  116,
+                  99,
+                  104
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "watch.pool",
+                "account": "Watch"
+              }
+            ]
+          }
+        },
+        {
+          "name": "pool_state"
+        },
+        {
+          "name": "base_vault"
+        },
+        {
+          "name": "quote_vault"
+        }
+      ],
+      "args": []
+    },
+    {
+      "name": "revoke_all",
+      "docs": [
+        "Remaining accounts: pairs of guard and the token account it guards."
+      ],
+      "discriminator": [
+        147,
+        196,
+        234,
+        31,
+        86,
+        199,
+        8,
+        234
+      ],
+      "accounts": [
+        {
+          "name": "owner",
+          "writable": true,
+          "signer": true
+        },
+        {
+          "name": "config",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  99,
+                  111,
+                  110,
+                  102,
+                  105,
+                  103
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "token_program",
+          "address": "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA"
+        },
+        {
+          "name": "token_2022_program",
+          "address": "TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb"
+        }
+      ],
+      "args": []
+    },
+    {
+      "name": "sell",
+      "docs": [
+        "Remaining accounts: the guard's watched token accounts, in order."
+      ],
+      "discriminator": [
+        51,
+        230,
+        133,
+        164,
+        1,
+        127,
+        131,
+        173
+      ],
+      "accounts": [
+        {
+          "name": "seller",
+          "signer": true
+        },
+        {
+          "name": "config",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  99,
+                  111,
+                  110,
+                  102,
+                  105,
+                  103
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "guard",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  103,
+                  117,
+                  97,
+                  114,
+                  100
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "guard.owner",
+                "account": "Guard"
+              },
+              {
+                "kind": "account",
+                "path": "guard.mint",
+                "account": "Guard"
+              }
+            ]
+          }
+        },
+        {
+          "name": "owner",
+          "writable": true
+        },
+        {
+          "name": "watch",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  119,
+                  97,
+                  116,
+                  99,
+                  104
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "guard.pool",
+                "account": "Guard"
+              }
+            ]
+          }
+        },
+        {
+          "name": "owner_token_account",
+          "writable": true
+        },
+        {
+          "name": "owner_quote_account",
+          "writable": true
+        },
+        {
+          "name": "pool_state"
+        },
+        {
+          "name": "dex_program"
+        }
+      ],
+      "args": []
+    },
+    {
+      "name": "trip",
+      "docs": [
+        "Remaining accounts: the guard's watched token accounts, in order."
+      ],
+      "discriminator": [
+        163,
+        14,
+        68,
+        246,
+        94,
+        75,
+        45,
+        56
+      ],
+      "accounts": [
+        {
+          "name": "config",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  99,
+                  111,
+                  110,
+                  102,
+                  105,
+                  103
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "guard",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  103,
+                  117,
+                  97,
+                  114,
+                  100
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "guard.owner",
+                "account": "Guard"
+              },
+              {
+                "kind": "account",
+                "path": "guard.mint",
+                "account": "Guard"
+              }
+            ]
+          }
+        },
+        {
+          "name": "pool_state"
+        }
+      ],
+      "args": []
+    },
+    {
+      "name": "update_config",
+      "discriminator": [
+        29,
+        158,
+        252,
+        191,
+        10,
+        83,
+        219,
+        99
+      ],
+      "accounts": [
+        {
+          "name": "admin",
+          "signer": true,
+          "relations": [
+            "config"
+          ]
+        },
+        {
+          "name": "config",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  99,
+                  111,
+                  110,
+                  102,
+                  105,
+                  103
+                ]
+              }
+            ]
+          }
+        }
+      ],
+      "args": [
+        {
+          "name": "keepers",
+          "type": {
+            "array": [
+              "pubkey",
+              3
+            ]
+          }
+        },
+        {
+          "name": "limits",
+          "type": {
+            "defined": {
+              "name": "Limits"
+            }
+          }
+        },
+        {
+          "name": "paused",
+          "type": "bool"
+        },
+        {
+          "name": "new_admin",
+          "type": {
+            "option": "pubkey"
+          }
+        }
+      ]
+    }
+  ],
+  "accounts": [
+    {
+      "name": "Config",
+      "discriminator": [
+        155,
+        12,
+        170,
+        224,
+        30,
+        250,
+        204,
+        130
+      ]
+    },
+    {
+      "name": "Guard",
+      "discriminator": [
+        54,
+        187,
+        84,
+        137,
+        192,
+        15,
+        74,
+        248
+      ]
+    },
+    {
+      "name": "Watch",
+      "discriminator": [
+        158,
+        177,
+        254,
+        108,
+        184,
+        190,
+        42,
+        13
+      ]
+    }
+  ],
+  "events": [
+    {
+      "name": "Armed",
+      "discriminator": [
+        66,
+        224,
+        75,
+        177,
+        248,
+        11,
+        231,
+        67
+      ]
+    },
+    {
+      "name": "Closed",
+      "discriminator": [
+        50,
+        31,
+        87,
+        155,
+        135,
+        220,
+        195,
+        239
+      ]
+    },
+    {
+      "name": "Sold",
+      "discriminator": [
+        205,
+        203,
+        210,
+        202,
+        96,
+        11,
+        192,
+        10
+      ]
+    },
+    {
+      "name": "Tripped",
+      "discriminator": [
+        40,
+        214,
+        132,
+        64,
+        92,
+        55,
+        119,
+        107
+      ]
+    }
+  ],
+  "errors": [
+    {
+      "code": 6000,
+      "name": "NotUpgradeAuthority",
+      "msg": "Only the upgrade authority can create the config"
+    },
+    {
+      "code": 6001,
+      "name": "NotAdmin",
+      "msg": "Signer is not the config admin"
+    },
+    {
+      "code": 6002,
+      "name": "Paused",
+      "msg": "Arming is paused"
+    },
+    {
+      "code": 6003,
+      "name": "DexNotAllowed",
+      "msg": "Pool program is not on the allow list"
+    },
+    {
+      "code": 6004,
+      "name": "BadPool",
+      "msg": "Pool account could not be read"
+    },
+    {
+      "code": 6005,
+      "name": "QuoteNotAllowed",
+      "msg": "Pool does not pair the token with an allowed quote mint"
+    },
+    {
+      "code": 6006,
+      "name": "PoolSwapDisabled",
+      "msg": "Swaps are disabled in this pool"
+    },
+    {
+      "code": 6007,
+      "name": "PoolTooSmall",
+      "msg": "Pool reserve is below the minimum"
+    },
+    {
+      "code": 6008,
+      "name": "LpNotBurned",
+      "msg": "Less than 95% of the pool's LP is burned"
+    },
+    {
+      "code": 6009,
+      "name": "MintNotAllowed",
+      "msg": "Mint has a freeze authority or an extension that can block a sale"
+    },
+    {
+      "code": 6010,
+      "name": "ZeroAmount",
+      "msg": "Amount must be above zero"
+    },
+    {
+      "code": 6011,
+      "name": "OverGuardLimit",
+      "msg": "Amount is over the beta limit for one guard"
+    },
+    {
+      "code": 6012,
+      "name": "OverReserveShare",
+      "msg": "Amount is over the owner's share of the pool reserve"
+    },
+    {
+      "code": 6013,
+      "name": "OverGlobalLimit",
+      "msg": "Amount is over the global beta limit"
+    },
+    {
+      "code": 6014,
+      "name": "BadWatchList",
+      "msg": "Watch list is empty or too long"
+    },
+    {
+      "code": 6015,
+      "name": "BadWatchedAccount",
+      "msg": "Watched account is not a token account of this mint"
+    },
+    {
+      "code": 6016,
+      "name": "OwnerIsWatched",
+      "msg": "The owner cannot watch their own wallet"
+    },
+    {
+      "code": 6017,
+      "name": "WatchedMismatch",
+      "msg": "Watched accounts do not match the guard"
+    },
+    {
+      "code": 6018,
+      "name": "GuardMismatch",
+      "msg": "Account does not match the guard"
+    },
+    {
+      "code": 6019,
+      "name": "NotOwnerAta",
+      "msg": "Proceeds must go to the owner's associated token account"
+    },
+    {
+      "code": 6020,
+      "name": "NotTripped",
+      "msg": "The trigger has not fired"
+    },
+    {
+      "code": 6021,
+      "name": "AlreadyTripped",
+      "msg": "The guard has already tripped"
+    },
+    {
+      "code": 6022,
+      "name": "NotExpired",
+      "msg": "The guard has not expired"
+    },
+    {
+      "code": 6023,
+      "name": "Expired",
+      "msg": "The guard has expired"
+    },
+    {
+      "code": 6024,
+      "name": "KeeperWindow",
+      "msg": "Only a keeper may sell during the keeper window"
+    },
+    {
+      "code": 6025,
+      "name": "NotEnoughCheckpoints",
+      "msg": "Not enough price checkpoints since the trip"
+    },
+    {
+      "code": 6026,
+      "name": "DelegateRevoked",
+      "msg": "The guard is no longer the delegate on the token account"
+    },
+    {
+      "code": 6027,
+      "name": "BelowFloor",
+      "msg": "Sale returned less than the floor"
+    },
+    {
+      "code": 6028,
+      "name": "OverSold",
+      "msg": "Sale moved more than the armed amount"
+    },
+    {
+      "code": 6029,
+      "name": "Overflow",
+      "msg": "Arithmetic overflow"
+    },
+    {
+      "code": 6030,
+      "name": "SaleIncomplete",
+      "msg": "The sale did not sell exactly the armed amount"
+    }
+  ],
+  "types": [
+    {
+      "name": "Armed",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "owner",
+            "type": "pubkey"
+          },
+          {
+            "name": "mint",
+            "type": "pubkey"
+          },
+          {
+            "name": "pool",
+            "type": "pubkey"
+          },
+          {
+            "name": "amount",
+            "type": "u64"
+          },
+          {
+            "name": "quote_value",
+            "type": "u64"
+          },
+          {
+            "name": "watched",
+            "type": "u8"
+          },
+          {
+            "name": "expires_at",
+            "type": "i64"
+          }
+        ]
+      }
+    },
+    {
+      "name": "Checkpoint",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "slot",
+            "type": "u64"
+          },
+          {
+            "name": "base",
+            "type": "u64"
+          },
+          {
+            "name": "quote",
+            "type": "u64"
+          }
+        ]
+      }
+    },
+    {
+      "name": "Closed",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "owner",
+            "type": "pubkey"
+          },
+          {
+            "name": "mint",
+            "type": "pubkey"
+          },
+          {
+            "name": "reason",
+            "docs": [
+              "0 owner closed, 1 expired."
+            ],
+            "type": "u8"
+          }
+        ]
+      }
+    },
+    {
+      "name": "Config",
+      "docs": [
+        "Program-wide settings. Holds only what may change during the beta:",
+        "keepers and limits. The trigger and the floor are constants."
+      ],
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "admin",
+            "type": "pubkey"
+          },
+          {
+            "name": "keepers",
+            "type": {
+              "array": [
+                "pubkey",
+                3
+              ]
+            }
+          },
+          {
+            "name": "dex_programs",
+            "docs": [
+              "Pool programs a guard may sell into. Set once at init."
+            ],
+            "type": {
+              "array": [
+                "pubkey",
+                2
+              ]
+            }
+          },
+          {
+            "name": "quote_mints",
+            "docs": [
+              "Quote mints (wSOL, USDC). Set once at init."
+            ],
+            "type": {
+              "array": [
+                "pubkey",
+                2
+              ]
+            }
+          },
+          {
+            "name": "min_pool_quote",
+            "docs": [
+              "Per quote mint, in its base units."
+            ],
+            "type": {
+              "array": [
+                "u64",
+                2
+              ]
+            }
+          },
+          {
+            "name": "max_guard_quote",
+            "type": {
+              "array": [
+                "u64",
+                2
+              ]
+            }
+          },
+          {
+            "name": "global_cap_quote",
+            "type": {
+              "array": [
+                "u64",
+                2
+              ]
+            }
+          },
+          {
+            "name": "armed_quote",
+            "type": {
+              "array": [
+                "u64",
+                2
+              ]
+            }
+          },
+          {
+            "name": "owner_reserve_bps",
+            "docs": [
+              "Largest share of the pool's token reserve one guard may arm."
+            ],
+            "type": "u16"
+          },
+          {
+            "name": "hold_slots",
+            "docs": [
+              "Slots the condition must hold before the guard trips."
+            ],
+            "type": "u32"
+          },
+          {
+            "name": "keeper_window_slots",
+            "docs": [
+              "Slots after a trip during which only a keeper may sell."
+            ],
+            "type": "u32"
+          },
+          {
+            "name": "paused",
+            "docs": [
+              "Stops new guards. Selling and closing always work."
+            ],
+            "type": "bool"
+          },
+          {
+            "name": "bump",
+            "type": "u8"
+          }
+        ]
+      }
+    },
+    {
+      "name": "Guard",
+      "docs": [
+        "One per owner and mint."
+      ],
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "owner",
+            "type": "pubkey"
+          },
+          {
+            "name": "mint",
+            "type": "pubkey"
+          },
+          {
+            "name": "pool",
+            "type": "pubkey"
+          },
+          {
+            "name": "owner_token_account",
+            "type": "pubkey"
+          },
+          {
+            "name": "owner_quote_account",
+            "type": "pubkey"
+          },
+          {
+            "name": "amount",
+            "docs": [
+              "Token amount approved to this guard."
+            ],
+            "type": "u64"
+          },
+          {
+            "name": "quote_value",
+            "docs": [
+              "Quote value of `amount` when armed, counted against the limits."
+            ],
+            "type": "u64"
+          },
+          {
+            "name": "quote_index",
+            "type": "u8"
+          },
+          {
+            "name": "armed_slot",
+            "type": "u64"
+          },
+          {
+            "name": "expires_at",
+            "type": "i64"
+          },
+          {
+            "name": "lp_baseline",
+            "docs": [
+              "Circulating LP when armed; 0 when the pool has no LP to watch."
+            ],
+            "type": "u64"
+          },
+          {
+            "name": "status",
+            "type": "u8"
+          },
+          {
+            "name": "condition_since",
+            "docs": [
+              "First slot the condition was seen holding; 0 when it is not."
+            ],
+            "type": "u64"
+          },
+          {
+            "name": "tripped_slot",
+            "type": "u64"
+          },
+          {
+            "name": "watched",
+            "type": {
+              "vec": {
+                "defined": {
+                  "name": "Watched"
+                }
+              }
+            }
+          },
+          {
+            "name": "bump",
+            "type": "u8"
+          }
+        ]
+      }
+    },
+    {
+      "name": "InitConfigArgs",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "keepers",
+            "type": {
+              "array": [
+                "pubkey",
+                3
+              ]
+            }
+          },
+          {
+            "name": "dex_programs",
+            "type": {
+              "array": [
+                "pubkey",
+                2
+              ]
+            }
+          },
+          {
+            "name": "quote_mints",
+            "type": {
+              "array": [
+                "pubkey",
+                2
+              ]
+            }
+          },
+          {
+            "name": "limits",
+            "type": {
+              "defined": {
+                "name": "Limits"
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "Limits",
+      "docs": [
+        "What the admin may change during the beta."
+      ],
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "min_pool_quote",
+            "type": {
+              "array": [
+                "u64",
+                2
+              ]
+            }
+          },
+          {
+            "name": "max_guard_quote",
+            "type": {
+              "array": [
+                "u64",
+                2
+              ]
+            }
+          },
+          {
+            "name": "global_cap_quote",
+            "type": {
+              "array": [
+                "u64",
+                2
+              ]
+            }
+          },
+          {
+            "name": "owner_reserve_bps",
+            "type": "u16"
+          },
+          {
+            "name": "hold_slots",
+            "type": "u32"
+          },
+          {
+            "name": "keeper_window_slots",
+            "type": "u32"
+          }
+        ]
+      }
+    },
+    {
+      "name": "Sold",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "owner",
+            "type": "pubkey"
+          },
+          {
+            "name": "mint",
+            "type": "pubkey"
+          },
+          {
+            "name": "pool",
+            "type": "pubkey"
+          },
+          {
+            "name": "amount",
+            "type": "u64"
+          },
+          {
+            "name": "proceeds",
+            "type": "u64"
+          },
+          {
+            "name": "floor",
+            "type": "u64"
+          },
+          {
+            "name": "tripped_slot",
+            "type": "u64"
+          },
+          {
+            "name": "slot",
+            "type": "u64"
+          },
+          {
+            "name": "seller",
+            "type": "pubkey"
+          }
+        ]
+      }
+    },
+    {
+      "name": "Tripped",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "owner",
+            "type": "pubkey"
+          },
+          {
+            "name": "mint",
+            "type": "pubkey"
+          },
+          {
+            "name": "slot",
+            "type": "u64"
+          }
+        ]
+      }
+    },
+    {
+      "name": "Watch",
+      "docs": [
+        "Per pool: where its reserves live and a ring of reserve checkpoints the",
+        "sale floor is averaged from."
+      ],
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "pool",
+            "type": "pubkey"
+          },
+          {
+            "name": "dex_program",
+            "type": "pubkey"
+          },
+          {
+            "name": "dex_kind",
+            "type": "u8"
+          },
+          {
+            "name": "base_mint",
+            "type": "pubkey"
+          },
+          {
+            "name": "quote_mint",
+            "type": "pubkey"
+          },
+          {
+            "name": "quote_index",
+            "type": "u8"
+          },
+          {
+            "name": "base_vault",
+            "type": "pubkey"
+          },
+          {
+            "name": "quote_vault",
+            "type": "pubkey"
+          },
+          {
+            "name": "quote_is_token_0",
+            "type": "bool"
+          },
+          {
+            "name": "head",
+            "type": "u8"
+          },
+          {
+            "name": "count",
+            "type": "u8"
+          },
+          {
+            "name": "checkpoints",
+            "type": {
+              "array": [
+                {
+                  "defined": {
+                    "name": "Checkpoint"
+                  }
+                },
+                32
+              ]
+            }
+          },
+          {
+            "name": "bump",
+            "type": "u8"
+          }
+        ]
+      }
+    },
+    {
+      "name": "Watched",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "account",
+            "type": "pubkey"
+          },
+          {
+            "name": "class",
+            "type": "u8"
+          },
+          {
+            "name": "baseline",
+            "type": "u64"
+          }
+        ]
+      }
+    }
+  ]
+}

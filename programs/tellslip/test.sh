@@ -12,5 +12,7 @@ export NO_DNA=1
 cargo clean -p tellslip >/dev/null 2>&1 || true
 rm -rf target/sbpf*-solana-solana/release/.fingerprint/tellslip-* target/deploy/tellslip.so
 anchor build
+# The SDK generates its client from this copy; CI fails if it is stale.
+cp target/idl/tellslip.json packages/sdk/idl/tellslip.json
 cargo test -p tellslip "$@"
 cargo clippy -p tellslip --all-targets -- -D warnings

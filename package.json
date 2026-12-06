@@ -7,12 +7,18 @@
     "postinstall": "lefthook install",
     "check": "npm run check:commits && npm run check:copy",
     "check:commits": "node .github/scripts/commit-subject.mjs --all",
-    "check:copy": "node .github/scripts/copy-lint.mjs"
+    "check:copy": "node .github/scripts/copy-lint.mjs",
+    "test": "npm run test --workspaces --if-present",
+    "typecheck": "npm run typecheck --workspaces --if-present"
   },
   "devDependencies": {
     "lefthook": "2.2.2"
   },
   "engines": {
     "node": ">=22"
-  }
+  },
+  "workspaces": [
+    "packages/*",
+    "services/*"
+  ]
 }
