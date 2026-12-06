@@ -18,6 +18,7 @@ apps/mobile/shots
 test-ledger
 **/target/deploy/*-keypair.json
 *.keypair.json
+.keys/
 
 # Secrets: never in the repository (docs/development.md)
 .env*
