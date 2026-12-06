@@ -13,7 +13,8 @@
     "test": "vitest run",
     "build:cli": "esbuild src/cli.ts --bundle --platform=node --target=node22 --format=esm --banner:js=\"import{createRequire}from'module';const require=createRequire(import.meta.url);\" --outfile=dist/cli.mjs",
     "e2e": "npm run build:cli && cd ../.. && node services/keeper/dist/cli.mjs e2e --rpc http://localhost:8899",
-    "build:shadow": "esbuild src/shadow/main.ts --bundle --platform=node --target=node22 --format=esm --banner:js=\"import{createRequire}from'module';const require=createRequire(import.meta.url);\" --outfile=dist/shadow.mjs"
+    "build:shadow": "esbuild src/shadow/main.ts --bundle --platform=node --target=node22 --format=esm --banner:js=\"import{createRequire}from'module';const require=createRequire(import.meta.url);\" --outfile=dist/shadow.mjs",
+    "test:coverage": "vitest run --coverage"
   },
   "dependencies": {
     "@solana/kit": "^8.5.0",
@@ -21,6 +22,7 @@
   },
   "devDependencies": {
     "@types/node": "^24.19.4",
+    "@vitest/coverage-v8": "4.1.12",
     "esbuild": "0.28.2",
     "typescript": "~6.0.3",
     "vitest": "4.1.12"

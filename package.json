@@ -9,9 +9,12 @@
     "check:commits": "node .github/scripts/commit-subject.mjs --all",
     "check:copy": "node .github/scripts/copy-lint.mjs",
     "test": "npm run test --workspaces --if-present",
-    "typecheck": "npm run typecheck --workspaces --if-present"
+    "typecheck": "npm run typecheck --workspaces --if-present",
+    "test:coverage": "npm run test:coverage --workspaces --if-present"
   },
   "devDependencies": {
+    "@stryker-mutator/core": "10.1.1",
+    "@stryker-mutator/vitest-runner": "10.1.1",
     "lefthook": "2.2.2"
   },
   "engines": {

@@ -21,11 +21,32 @@ npm run check          # copy lint and commit subjects
 ```
 
 [docs/development.md](docs/development.md) explains the layout, the clusters
-(devnet for practice, mainnet for the beta) and what is easy to get wrong.
+(devnet for practice and, for now, the beta) and what is easy to get wrong.
+
+## Tests
+
+Every change comes with tests, in every part of the repository. A pull request
+without them is not merged. CI enforces three things:
+
+| Check | Bar | Where it runs |
+|---|---|---|
+| Unit and integration tests | All pass | Every pull request |
+| Coverage | 90% of lines, statements and functions, 85% of branches, per package | Every pull request (`vitest --coverage`) |
+| Mutation testing | Stryker score at least 80% for TypeScript; no missed mutant in the program | Changed files on every pull request, everything nightly |
+
+Thin entry points that only read the environment and start a loop (`main.ts`,
+`cli.ts`) are left out of coverage and run instead in the localnet end-to-end
+test. Anything else that a test cannot reach is a design problem: split it so
+the logic can be tested.
+
+The program runs as SBF bytecode inside LiteSVM, where line coverage cannot be
+measured, so for it the bar is mutation testing: `cargo mutants` rebuilds the
+program for each mutant and every one must be caught by a test.
 
 ## Before a pull request
 
-Run the tests of every part you touched, and `npm run check` at the root.
+Run the tests of every part you touched with coverage
+(`npm run test:coverage`), and `npm run check` at the root.
 Anything visible needs screenshots from the emulator, before and after:
 [docs/qa.md](docs/qa.md) explains how, and [docs/design.md](docs/design.md) the
 rules they are checked against.

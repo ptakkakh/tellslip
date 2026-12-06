@@ -4,12 +4,14 @@ import { readFileSync } from 'node:fs';
 import { address } from '@solana/kit';
 import { describe, expect, it } from 'vitest';
 
+import { repoRoot } from './repo';
+
 import * as c from '../src/constants';
 import { pda, seed } from '../src/dex';
 import { findConfigPda } from '../src/generated';
 import { readPumpGlobalConfig } from '../src/pools';
 
-const repo = new URL('../../../', import.meta.url);
+const repo = repoRoot();
 
 describe('constants', () => {
   it('match programs/tellslip/src/constants.rs', () => {
