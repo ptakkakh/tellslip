@@ -8,6 +8,7 @@ const METHODS = new Set([
   'getAccountInfo',
   'getBalance',
   'getBlockHeight',
+  'getBlockTime',
   'getFeeForMessage',
   'getLatestBlockhash',
   'getMinimumBalanceForRentExemption',

@@ -46,6 +46,7 @@ services:
       ABIS: ${ABIS:-x86_64}
     volumes:
       - ./apps/mobile:/src/apps/mobile:ro
+      - ./packages/sdk:/src/packages/sdk:ro
       - ./apps/mobile/dist:/out
       - android-work:/work
       - gradle-cache:/root/.gradle

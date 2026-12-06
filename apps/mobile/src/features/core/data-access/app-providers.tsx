@@ -8,9 +8,9 @@ import type { PropsWithChildren, ReactNode } from 'react'
 
 import { ClusterProvider, useAppCluster } from '@/features/cluster/data-access/cluster-provider'
 import { createClusterProps } from '@/features/cluster/data-access/create-cluster-props'
-import { ShellUiThemeStatusBar } from '@/features/shell/ui/shell-ui-theme-status-bar'
+import { StatusBar } from 'expo-status-bar'
 
-const identity: AppIdentity = { name: 'Mobile', uri: 'mobile://mobile' }
+const identity: AppIdentity = { name: 'Tellslip', uri: 'https://tellslip.app', icon: 'favicon.png' }
 const queryClient = new QueryClient()
 const clusterConfig = createClusterProps()
 
@@ -33,9 +33,9 @@ function AppWalletProviders({ children }: PropsWithChildren) {
 
   return (
     <MobileWalletProvider cluster={cluster} identity={identity}>
-      <View className="flex-1 bg-white dark:bg-black">
+      <View style={{ flex: 1, backgroundColor: '#2A1F15' }}>
         {children}
-        <ShellUiThemeStatusBar />
+        <StatusBar style="light" />
       </View>
     </MobileWalletProvider>
   )

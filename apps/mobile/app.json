@@ -2,14 +2,16 @@
   "expo": {
     "android": {
       "adaptiveIcon": {
-        "backgroundColor": "#E6F4FE",
-        "backgroundImage": "./assets/images/android-icon-background.png",
+        "backgroundColor": "#FFB38A",
         "foregroundImage": "./assets/images/android-icon-foreground.png",
         "monochromeImage": "./assets/images/android-icon-monochrome.png"
       },
-      "blockedPermissions": ["android.permission.SYSTEM_ALERT_WINDOW"],
-      "package": "com.anonymous.mobile",
-      "predictiveBackGestureEnabled": false
+      "blockedPermissions": [
+        "android.permission.SYSTEM_ALERT_WINDOW"
+      ],
+      "package": "app.tellslip",
+      "predictiveBackGestureEnabled": false,
+      "versionCode": 1
     },
     "experiments": {
       "reactCompiler": true,
@@ -19,7 +21,7 @@
     "ios": {
       "icon": "./assets/expo.icon"
     },
-    "name": "Mobile",
+    "name": "Tellslip",
     "orientation": "portrait",
     "plugins": [
       [
@@ -35,20 +37,22 @@
         {
           "android": {
             "image": "./assets/images/splash-icon.png",
-            "imageWidth": 76
+            "imageWidth": 160
           },
-          "backgroundColor": "#208AEF"
+          "backgroundColor": "#2A1F15"
         }
       ],
       "expo-status-bar",
       "expo-font"
     ],
-    "scheme": "mobile",
-    "slug": "mobile",
-    "userInterfaceStyle": "automatic",
+    "scheme": "tellslip",
+    "slug": "tellslip",
+    "userInterfaceStyle": "dark",
     "web": {
       "favicon": "./assets/images/favicon.png",
       "output": "static"
-    }
+    },
+    "version": "0.1.0",
+    "backgroundColor": "#2A1F15"
   }
 }

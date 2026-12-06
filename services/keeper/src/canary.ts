@@ -45,6 +45,7 @@ export async function canary(chain: Chain, practice: Practice, timeoutMs = 120_0
       const got = await chain.many([guard, lease.ownerQuoteAccount]);
       if (!got.has(guard)) {
         const proceeds = tokenAccount(got.get(lease.ownerQuoteAccount))?.amount ?? 0n;
+        await practice.dump(lease.mint, 'rest');
         return { at, ok: proceeds > 0n, seconds: (Date.now() - started) / 1000, owner: owner.address, mint: lease.mint, armSignature, proceeds: proceeds.toString() };
       }
     }

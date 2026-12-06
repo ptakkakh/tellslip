@@ -37,9 +37,12 @@ export async function lease(env: Env, install: string, req: Request): Promise<Re
   return out;
 }
 
-export async function dump(env: Env, install: string): Promise<Response> {
+/** `start` trips the guard; `rest`, after the sale, finishes the dump and ends the lease. */
+export async function dump(env: Env, install: string, req: Request): Promise<Response> {
+  const { stage } = await readJson<{ stage?: string }>(req).catch(() => ({ stage: undefined }));
   const mint = await env.STATE.get(`lease:${install}`);
   if (!mint) throw new HttpError(409, 'No practice coin leased');
-  await env.STATE.delete(`lease:${install}`);
-  return forward(env, '/practice/dump', { mint });
+  const rest = stage === 'rest';
+  if (rest) await env.STATE.delete(`lease:${install}`);
+  return forward(env, '/practice/dump', { mint, stage: rest ? 'rest' : 'start' });
 }

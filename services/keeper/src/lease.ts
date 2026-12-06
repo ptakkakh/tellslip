@@ -15,6 +15,7 @@ const K = 1_000_000n;
 /** Tokens lent per practice guard: 100,000, about 0.1 of the practice quote. */
 export const LEASE_AMOUNT = 100_000n * K;
 const INSIDER_BALANCE = 5_000_000n * K;
+const EARLY_BALANCE = 1_000_000n * K;
 const OPENING_QUOTE = 100_000_000_000n;
 /** SOL a session key needs for the arm fee and the guard's rent, refunded on close. */
 const SESSION_LAMPORTS = 20_000_000n;
@@ -53,14 +54,13 @@ export class Practice {
     return createKeyPairSignerFromBytes(Uint8Array.from(secret));
   }
 
-  /** Insiders back to 5M each and the pool back to its opening quote reserve. */
+  /** Every watched wallet back to its starting balance and the pool back to its opening quote reserve. */
   private async reset(coin: PracticeCoin) {
     const accounts = await this.chain.many([coin.quoteVault, ...coin.wallets.map((w) => w.tokenAccount)]);
     const ixs = coin.wallets
-      .filter((w) => w.class === CLASS_INSIDER)
-      .map((w) => ({ w, bal: tokenAccount(accounts.get(w.tokenAccount))?.amount ?? 0n }))
-      .filter((x) => x.bal < INSIDER_BALANCE)
-      .map((x) => mintToIx(coin.mint, x.w.tokenAccount, this.payer, INSIDER_BALANCE - x.bal));
+      .map((w) => ({ w, bal: tokenAccount(accounts.get(w.tokenAccount))?.amount ?? 0n, want: w.class === CLASS_INSIDER ? INSIDER_BALANCE : EARLY_BALANCE }))
+      .filter((x) => x.bal < x.want)
+      .map((x) => mintToIx(coin.mint, x.w.tokenAccount, this.payer, x.want - x.bal));
     if (ixs.length) await confirm(this.chain, this.payer, ixs);
 
     const quote = tokenAccount(accounts.get(coin.quoteVault))?.amount ?? 0n;
@@ -102,18 +102,24 @@ export class Practice {
     };
   }
 
-  /** The coin's insiders each sell 90% through its pool. */
-  async dump(mint: string): Promise<string[]> {
+  /**
+   * `start`: the insiders each sell 30%, enough to trip the guard. `rest`, sent
+   * after the guard sold: the insiders sell what is left and the early buyers
+   * 90%, so the receipt can show what holding would have cost.
+   */
+  async dump(mint: string, stage: 'start' | 'rest' = 'start'): Promise<string[]> {
     const coin = this.coins.find((c) => c.mint === address(mint));
     if (!coin) throw new Error('Not a practice coin');
-    const insiders = coin.wallets.filter((w) => w.class === CLASS_INSIDER);
-    const accounts = await this.chain.many(insiders.map((w) => w.tokenAccount));
+    const sellers = stage === 'start' ? coin.wallets.filter((w) => w.class === CLASS_INSIDER) : coin.wallets;
+    const accounts = await this.chain.many(sellers.map((w) => w.tokenAccount));
     const sigs: string[] = [];
-    for (const w of insiders) {
+    for (const w of sellers) {
       const bal = tokenAccount(accounts.get(w.tokenAccount))?.amount ?? 0n;
-      if (bal === 0n) continue;
+      const share = stage === 'start' ? 3n : w.class === CLASS_INSIDER ? 10n : 9n;
+      const amount = (bal * share) / 10n;
+      if (amount === 0n) continue;
       const signer = await this.signer(w.secret);
-      sigs.push(await confirm(this.chain, this.payer, [await swapIx(coin, signer, w.tokenAccount, w.quoteAccount, (bal * 9n) / 10n)]));
+      sigs.push(await confirm(this.chain, this.payer, [await swapIx(coin, signer, w.tokenAccount, w.quoteAccount, amount)]));
     }
     return sigs;
   }

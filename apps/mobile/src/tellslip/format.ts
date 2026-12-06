@@ -1,0 +1,12 @@
+/** Base units to a decimal string with grouping, at most `max` decimals. */
+export function units(v: bigint, decimals: number, max = 4): string {
+  const neg = v < 0n
+  const a = neg ? -v : v
+  const s = a.toString().padStart(decimals + 1, '0')
+  const whole = s.slice(0, s.length - decimals).replace(/\B(?=(\d{3})+(?!\d))/g, ',')
+  const frac = s.slice(s.length - decimals, s.length - decimals + max).replace(/0+$/, '')
+  const out = `${whole}${frac ? `.${frac}` : ''}`
+  return neg && /[1-9]/.test(out) ? `-${out}` : out
+}
+
+export const short = (a: string) => `${a.slice(0, 4)}…${a.slice(-4)}`

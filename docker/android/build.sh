@@ -17,11 +17,13 @@ case "$variant" in
   *) echo "usage: build-android [debug|release]" >&2; exit 2 ;;
 esac
 
-mkdir -p /work/mobile
+# The app imports @tellslip/sdk from ../../packages/sdk, so keep that layout.
+mkdir -p /work/apps/mobile /work/packages/sdk
+rsync -a --delete --exclude node_modules /src/packages/sdk/ /work/packages/sdk/
 rsync -a --delete \
-  --exclude node_modules --exclude android --exclude .expo --exclude dist \
-  /src/apps/mobile/ /work/mobile/
-cd /work/mobile
+  --exclude node_modules --exclude android --exclude .expo --exclude dist --exclude .env \
+  /src/apps/mobile/ /work/apps/mobile/
+cd /work/apps/mobile
 
 # Reinstall only when the lockfile changed.
 if ! cmp -s package-lock.json node_modules/.tellslip-lock 2>/dev/null; then

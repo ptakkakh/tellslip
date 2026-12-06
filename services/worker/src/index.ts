@@ -45,7 +45,7 @@ async function route(req: Request, env: Env): Promise<Response> {
   }
   if (m === 'POST' && p === '/v1/practice/dump') {
     await limit(env, install, 'practice', 5);
-    return dump(env, install);
+    return dump(env, install, req);
   }
   if (p === '/v1/devices') {
     const wallet = await session(env, req);

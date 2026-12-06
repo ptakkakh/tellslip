@@ -1,0 +1,176 @@
+// Practice guard on devnet: a practice coin, the sheet, what the wallet would
+// show, arming with a session key on this phone, the insiders' dump, and the
+// sale by the keeper.
+import { router } from 'expo-router'
+import { useRef, useState } from 'react'
+import { Alert, ScrollView, StyleSheet, View } from 'react-native'
+import { SafeAreaView } from 'react-native-safe-area-context'
+import { CLASS_INSIDER } from '@tellslip/sdk'
+
+import { units } from '@/tellslip/format'
+import { guardsOf, revokeAll } from '@/tellslip/guards'
+import { type Lease, type Phase, arm, dump, follow, lease, sessionKey } from '@/tellslip/practice'
+import { rpcFor } from '@/tellslip/rpc'
+import { sendLocal } from '@/tellslip/send'
+import { color, font, space } from '@/tellslip/theme'
+import { Amount, Body, Button, Heading, Muted, Row } from '@/tellslip/ui'
+
+type Step = 'intro' | 'sheet' | 'consent' | 'armed' | 'tripped' | 'selling'
+const TRUST = 'Can sell only what you armed, only after the wallets you watch start dumping, paying only you.'
+
+export default function Practice() {
+  const [step, setStep] = useState<Step>('intro')
+  const [busy, setBusy] = useState(false)
+  const [l, setLease] = useState<Lease | null>(null)
+  const owner = useRef<Awaited<ReturnType<typeof sessionKey>> | null>(null)
+
+  const run = async (f: () => Promise<void>) => {
+    setBusy(true)
+    try {
+      await f()
+    } catch (e) {
+      Alert.alert('That did not work', e instanceof Error ? e.message : String(e))
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  const insiders = l?.watched.filter((w) => w.class === CLASS_INSIDER).length ?? 0
+  const early = (l?.watched.length ?? 0) - insiders
+  const amount = l ? units(BigInt(l.amount), 6, 0) : ''
+
+  return (
+    <SafeAreaView style={st.screen} edges={['top', 'bottom']}>
+      <Muted style={st.badge}>Practice on devnet</Muted>
+      <ScrollView contentContainerStyle={st.body}>
+        {step === 'intro' && (
+          <>
+            <Heading>Practice guard</Heading>
+            <Body>You get a practice coin on devnet. You arm a guard on it, then make its insiders sell and watch the guard get you out.</Body>
+          </>
+        )}
+        {step === 'sheet' && l && (
+          <>
+            <Heading>Who we would watch</Heading>
+            <View>
+              <Row label="Insiders" value={`${insiders} wallets: the creator and the first buyers`} />
+              <Row label="Early buyers" value={`${early} large holders who bought near the opening price`} />
+              <Row label="Floor" value="At least 94% of the fair price, averaged after the trigger" />
+            </View>
+            <Muted>On mainnet these rows come from chain data and CoinGecko, each with the time it was read.</Muted>
+          </>
+        )}
+        {step === 'consent' && l && (
+          <>
+            <Heading>What you will see in your wallet</Heading>
+            <Body>An approval for the Tellslip program to move {amount} PRAC, for 30 days.</Body>
+            <View style={st.cols}>
+              <View style={st.col}>
+                <Body style={st.colHead}>Can</Body>
+                <Body>Sell the {amount} PRAC you armed</Body>
+                <Body>Only after the watched wallets dump</Body>
+                <Body>Pay only your own account</Body>
+              </View>
+              <View style={st.col}>
+                <Body style={st.colHead}>Cannot</Body>
+                <Body>Move any other token</Body>
+                <Body>Sell before the trigger</Body>
+                <Body>Send the proceeds anywhere else</Body>
+              </View>
+            </View>
+            <Body style={st.trust}>{TRUST}</Body>
+          </>
+        )}
+        {(step === 'armed' || step === 'tripped' || step === 'selling') && l && (
+          <>
+            <Body style={{ color: step === 'armed' ? color.armed : color.tripped, fontFamily: font.bodyBold }}>
+              {step === 'armed' ? 'Armed' : 'The wallets you watch started selling'}
+            </Body>
+            <Amount>{amount} PRAC</Amount>
+            <Body>
+              {step === 'armed'
+                ? `Watching ${l.watched.length} wallets. In practice you set off the dump yourself.`
+                : 'The keeper is selling your armed amount now, at no less than the floor.'}
+            </Body>
+          </>
+        )}
+      </ScrollView>
+
+      {step === 'intro' && (
+        <Button
+          label="Get a practice coin"
+          busy={busy}
+          onPress={() =>
+            run(async () => {
+              owner.current = await sessionKey()
+              setLease(await lease(owner.current.address))
+              setStep('sheet')
+            })
+          }
+        />
+      )}
+      {step === 'sheet' && <Button label="Next" onPress={() => setStep('consent')} />}
+      {step === 'consent' && (
+        <Button
+          label="Arm"
+          busy={busy}
+          onPress={() =>
+            run(async () => {
+              await arm(owner.current!, l!)
+              setStep('armed')
+            })
+          }
+        />
+      )}
+      {step === 'armed' && (
+        <Button
+          label="Make the insiders sell"
+          busy={busy}
+          onPress={() =>
+            run(async () => {
+              const sigs = await dump()
+              setStep('tripped')
+              const onPhase = (p: Phase) => p === 'sold' && setStep('selling')
+              const r = await follow(owner.current!.address, l!, sigs, onPhase)
+              router.replace({
+                pathname: '/receipt',
+                params: {
+                  amount: r.amount.toString(),
+                  proceeds: r.proceeds.toString(),
+                  ifHeld: r.ifHeld.toString(),
+                  sale: r.saleSignature ?? '',
+                  seconds: r.seconds === null ? '' : String(r.seconds),
+                  cluster: r.cluster,
+                },
+              })
+            })
+          }
+        />
+      )}
+      <Button
+        label="Revoke all"
+        kind="danger"
+        onPress={() =>
+          run(async () => {
+            const key = owner.current ?? (await sessionKey())
+            const rpc = rpcFor('devnet')
+            const gs = await guardsOf(rpc, key.address)
+            if (gs.length) await sendLocal(rpc, key, [await revokeAll(key, gs)])
+            setStep('intro')
+            setLease(null)
+          })
+        }
+      />
+    </SafeAreaView>
+  )
+}
+
+const st = StyleSheet.create({
+  screen: { flex: 1, backgroundColor: color.bg, paddingHorizontal: space.m, gap: space.s },
+  badge: { paddingTop: space.m },
+  body: { gap: space.m, paddingVertical: space.m },
+  cols: { flexDirection: 'row', gap: space.m },
+  col: { flex: 1, gap: space.s },
+  colHead: { fontFamily: font.bodyBold, color: color.text2 },
+  trust: { fontFamily: font.bodyBold },
+})

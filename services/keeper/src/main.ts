@@ -82,7 +82,7 @@ async function main() {
       if (!authorized(req.headers['x-practice-secret'])) return void res.writeHead(401).end();
       const p = practice;
       body(req)
-        .then((b) => serial<object>(() => (req.url === '/practice/lease' ? p.lease(address(b.owner)) : p.dump(b.mint).then((signatures) => ({ signatures })))))
+        .then((b) => serial<object>(() => (req.url === '/practice/lease' ? p.lease(address(b.owner)) : p.dump(b.mint, b.stage === 'rest' ? 'rest' : 'start').then((signatures) => ({ signatures })))))
         .then((out) => {
           log({ event: req.url, ok: true });
           res.writeHead(200, { 'content-type': 'application/json' }).end(JSON.stringify(out));

@@ -21,10 +21,13 @@ describe('practice', () => {
     expect(await res.json()).toMatchObject({ mint: MINT, cluster: 'devnet' });
     expect(new Headers(calls[0].init?.headers).get('x-practice-secret')).toBe('s3cret');
 
-    const d = await call(e, '/v1/practice/dump', { method: 'POST' });
+    const d = await call(e, '/v1/practice/dump', { method: 'POST', body: '{}' });
     expect(d.status).toBe(200);
-    expect(JSON.parse(String(calls[1].init?.body))).toEqual({ mint: MINT });
-    expect((await call(e, '/v1/practice/dump', { method: 'POST' })).status).toBe(409);
+    expect(JSON.parse(String(calls[1].init?.body))).toEqual({ mint: MINT, stage: 'start' });
+    const r = await call(e, '/v1/practice/dump', { method: 'POST', body: JSON.stringify({ stage: 'rest' }) });
+    expect(JSON.parse(String(calls[2].init?.body))).toEqual({ mint: MINT, stage: 'rest' });
+    expect(r.status).toBe(200);
+    expect((await call(e, '/v1/practice/dump', { method: 'POST', body: '{}' })).status).toBe(409);
   });
 
   it('refuses a bad owner and caps leases per day', async () => {
