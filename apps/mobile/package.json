@@ -13,6 +13,9 @@
     "lint": "expo lint --fix",
     "lint:check": "expo lint",
     "start": "expo start",
+    "test": "vitest run",
+    "test:coverage": "vitest run --coverage",
+    "typecheck": "tsc --noEmit",
     "web": "expo start --web"
   },
   "displayName": "Tellslip",
@@ -76,10 +79,12 @@
   },
   "devDependencies": {
     "@types/react": "~19.3.0",
+    "@vitest/coverage-v8": "4.1.12",
     "eslint": "^9.25.0",
     "eslint-config-expo": "~58.0.4",
     "prettier": "^3.9.6",
-    "typescript": "~6.0.3"
+    "typescript": "~6.0.3",
+    "vitest": "4.1.12"
   },
   "private": true
 }
