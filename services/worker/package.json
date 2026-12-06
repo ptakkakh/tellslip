@@ -1,0 +1,25 @@
+{
+  "name": "@tellslip/worker",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Cloudflare Worker between the app and the outside: CoinGecko, RPC, sign-in, notifications, the devnet practice.",
+  "license": "MIT",
+  "type": "module",
+  "scripts": {
+    "dev": "wrangler dev",
+    "deploy": "wrangler deploy",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@solana-mobile/skr-genesis-token": "^1.0.1",
+    "@solana/kit": "^8.5.0"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "5.20261203.1",
+    "@types/node": "^24.19.4",
+    "typescript": "~6.0.3",
+    "vitest": "4.1.12",
+    "wrangler": "4.171.0"
+  }
+}

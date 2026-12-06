@@ -1,0 +1,19 @@
+// Deploy: `npx wrangler deploy` after creating the KV namespaces and secrets
+// listed in services/worker/README.md. Secrets never go in this file.
+{
+  "$schema": "../../node_modules/wrangler/config-schema.json",
+  "name": "tellslip-worker",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-12-01",
+  "observability": { "enabled": true },
+  "triggers": { "crons": ["*/10 * * * *"] },
+  "vars": {
+    "CG_BASE": "https://pro-api.coingecko.com/api/v3",
+    "SIWS_DOMAIN": "tellslip.app",
+    "RPC_DEVNET": "https://api.devnet.solana.com"
+  },
+  "kv_namespaces": [
+    { "binding": "CACHE", "id": "00000000000000000000000000000000" },
+    { "binding": "STATE", "id": "00000000000000000000000000000001" }
+  ]
+}

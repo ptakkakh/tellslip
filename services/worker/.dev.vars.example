@@ -1,0 +1,9 @@
+# Copy to .dev.vars (git ignores it) for `npm run dev`. In production each of
+# these is a secret: `npx wrangler secret put NAME`.
+COINGECKO_API_KEY=
+SESSION_SECRET=
+RPC_MAINNET=
+# Optional
+HELIUS_WEBHOOK_SECRET=
+KEEPER_HOOK_SECRET=
+FCM_SERVICE_ACCOUNT=

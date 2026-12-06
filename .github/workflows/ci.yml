@@ -95,7 +95,8 @@ jobs:
         with:
           node-version-file: .nvmrc
           cache: npm
-      - run: npm ci --ignore-scripts
+      # npm 10 fails on this workspace tree (edgesOut); npm 11 installs it.
+      - run: npx -y npm@11 ci --ignore-scripts
       - name: The generated client is current
         run: npm run generate -w @tellslip/sdk && git diff --exit-code -- packages/sdk/src/generated
       - run: npm run typecheck
