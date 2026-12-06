@@ -1,0 +1,8 @@
+# cargo-mutants for the program (CONTRIBUTING.md, Tests): every mutant must be
+# caught. Run nightly in the anchor container as `cargo-mutants mutants` with
+# CARGO=programs/tellslip/mutants-cargo.sh, which rebuilds the SBF binary the
+# tests load.
+examine_globs = ["programs/tellslip/src/**/*.rs"]
+test_package = ["tellslip"]
+exclude_re = ["impl Debug", "impl Display"]
+gitignore = true

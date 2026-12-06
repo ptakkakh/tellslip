@@ -39,9 +39,22 @@ Thin entry points that only read the environment and start a loop (`main.ts`,
 test. Anything else that a test cannot reach is a design problem: split it so
 the logic can be tested.
 
+In the app, unit tests cover the logic in `apps/mobile/src/tellslip`; the
+screens are exercised by the Maestro flows in `apps/mobile/.maestro`.
+
 The program runs as SBF bytecode inside LiteSVM, where line coverage cannot be
 measured, so for it the bar is mutation testing: `cargo mutants` rebuilds the
 program for each mutant and every one must be caught by a test.
+
+Running the checks locally:
+
+| What | Command |
+|---|---|
+| Coverage, all workspaces | `npm run test:coverage` (keeper localnet tests need `TELLSLIP_LOCALNET=http://localhost:8899` and `docker compose up -d localnet`) |
+| Coverage, the app | `npm run test:coverage` in `apps/mobile` |
+| Stryker, one package | `npx stryker run` in its folder |
+| Stryker, keeper modules a validator reaches | `TELLSLIP_LOCALNET=http://localhost:8899 npx stryker run stryker.localnet.config.mjs` in `services/keeper` |
+| cargo-mutants, the program | `docker compose run --rm anchor bash -c 'cargo install cargo-mutants --locked && CARGO=$PWD/programs/tellslip/mutants-cargo.sh cargo-mutants mutants'` |
 
 ## Before a pull request
 
