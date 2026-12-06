@@ -40,5 +40,7 @@ CLAUDE.local.md
 
 # Mutation testing
 .stryker-tmp/
-reports/mutation/
+**/reports/mutation/
+mutants.out/
+mutants.out.old/
 coverage/
