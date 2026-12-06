@@ -1,6 +1,6 @@
 //! The program's promises, tested in LiteSVM (docs/qa.md, Program tests that
 //! must exist). The pool is a Raydium CPMM `PoolState` built byte by byte;
-//! the swap itself is tested against the real CPMM program in `data/d1/`.
+//! the swap itself is tested against the real CPMM program in `tests/cpmm.rs`.
 
 use anchor_lang::{
     prelude::{Clock, Pubkey},
