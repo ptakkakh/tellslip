@@ -45,3 +45,13 @@ pub const STATUS_TRIPPED: u8 = 1;
 /// Pool kinds a `Watch` can read.
 pub const DEX_RAYDIUM_CPMM: u8 = 0;
 pub const DEX_PUMPSWAP: u8 = 1;
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_guard_lasts_thirty_days() {
+        assert_eq!(GUARD_LIFETIME_SECS, 2_592_000);
+    }
+}

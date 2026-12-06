@@ -131,3 +131,85 @@ pub struct Guard {
     pub watched: Vec<Watched>,
     pub bump: u8,
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn config(dex: [Pubkey; MAX_DEX]) -> Config {
+        Config {
+            admin: Pubkey::new_unique(),
+            keepers: [Pubkey::default(); MAX_KEEPERS],
+            dex_programs: dex,
+            quote_mints: [Pubkey::default(); MAX_QUOTES],
+            min_pool_quote: [0; MAX_QUOTES],
+            max_guard_quote: [0; MAX_QUOTES],
+            global_cap_quote: [0; MAX_QUOTES],
+            armed_quote: [0; MAX_QUOTES],
+            owner_reserve_bps: 0,
+            hold_slots: 0,
+            keeper_window_slots: 0,
+            paused: false,
+            bump: 0,
+        }
+    }
+
+    #[test]
+    fn only_listed_pool_programs_never_the_empty_slot() {
+        let dex = Pubkey::new_unique();
+        let c = config([dex, Pubkey::default()]);
+        assert!(c.dex_allowed(&dex));
+        assert!(!c.dex_allowed(&Pubkey::new_unique()));
+        assert!(!c.dex_allowed(&Pubkey::default()));
+    }
+
+    fn watch() -> Watch {
+        Watch {
+            pool: Pubkey::default(),
+            dex_program: Pubkey::default(),
+            dex_kind: 0,
+            base_mint: Pubkey::default(),
+            quote_mint: Pubkey::default(),
+            quote_index: 0,
+            base_vault: Pubkey::default(),
+            quote_vault: Pubkey::default(),
+            quote_is_token_0: false,
+            head: 0,
+            count: 0,
+            checkpoints: [Checkpoint::default(); RING],
+            bump: 0,
+        }
+    }
+
+    #[test]
+    fn the_ring_keeps_the_last_32_checkpoints() {
+        let mut w = watch();
+        assert_eq!(w.last_slot(), 0);
+        for s in 1..=40u64 {
+            w.push(Checkpoint { slot: s, base: s, quote: s });
+            assert_eq!(w.last_slot(), s);
+        }
+        assert_eq!(w.count as usize, RING);
+        assert_eq!(w.head as usize, 40 % RING);
+        let mut slots: Vec<u64> = w.since(0).map(|c| c.slot).collect();
+        slots.sort();
+        assert_eq!(slots, (9..=40).collect::<Vec<_>>());
+    }
+
+    #[test]
+    fn since_takes_checkpoints_at_or_after_the_slot() {
+        let mut w = watch();
+        for s in [5u64, 10, 15] {
+            w.push(Checkpoint { slot: s, base: 1, quote: 1 });
+        }
+        let at = |slot| w.since(slot).map(|c| c.slot).collect::<Vec<_>>();
+        assert_eq!(at(10), vec![10, 15]);
+        assert_eq!(at(16), Vec::<u64>::new());
+        assert_eq!(at(0), vec![5, 10, 15]);
+        // An empty checkpoint (slot 0) is never counted.
+        let mut w = watch();
+        w.count = 2;
+        w.checkpoints[1] = Checkpoint { slot: 3, base: 1, quote: 1 };
+        assert_eq!(w.since(0).map(|c| c.slot).collect::<Vec<_>>(), vec![3]);
+    }
+}

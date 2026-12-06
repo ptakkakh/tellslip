@@ -86,4 +86,29 @@ mod tests {
         assert_eq!(apply(100, 50), 150);
         assert_eq!(apply(10, -30), 0);
     }
+
+    #[test]
+    fn cpmm_fees_owed_come_off_the_reserves() {
+        let mut d = vec![0u8; 637];
+        d[..8].copy_from_slice(&cpmm::POOL_DISCRIMINATOR);
+        for (o, v) in [(341, 1u64), (357, 2), (397, 4), (349, 10), (365, 20), (405, 40)] {
+            d[o..o + 8].copy_from_slice(&v.to_le_bytes());
+        }
+        let p = PoolView::read(&d).unwrap();
+        assert_eq!((p.kind, p.a.adjust, p.b.adjust), (DEX_RAYDIUM_CPMM, -7, -70));
+        assert_eq!(p.reserves(false, 100, 1_000), (93, 930));
+    }
+
+    #[test]
+    fn pumpswap_virtual_quote_reserves_adjust_the_quote() {
+        let mut d = vec![0u8; 261];
+        d[..8].copy_from_slice(&pumpswap::POOL_DISCRIMINATOR);
+        d[245..261].copy_from_slice(&(-5i128).to_le_bytes());
+        let p = PoolView::read(&d).unwrap();
+        assert_eq!((p.kind, p.a.adjust, p.b.adjust), (DEX_PUMPSWAP, 0, -5));
+        d[245..261].copy_from_slice(&(1i128 << 70).to_le_bytes());
+        assert_eq!(PoolView::read(&d).unwrap().b.adjust, 1i128 << 70);
+        // A pool written before the field existed has no adjustment.
+        assert_eq!(PoolView::read(&d[..250]).unwrap().b.adjust, 0);
+    }
 }

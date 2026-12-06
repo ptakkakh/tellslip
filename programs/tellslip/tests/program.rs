@@ -112,6 +112,29 @@ fn send(svm: &mut LiteSVM, ix: Instruction, signers: &[&Keypair]) -> Result<(), 
     svm.send_transaction(tx).map(|_| ()).map_err(|e| format!("{:?}", e.err))
 }
 
+/// Sends and returns the program's event payloads ("Program data:" logs).
+fn send_events(svm: &mut LiteSVM, ix: Instruction, signers: &[&Keypair]) -> Vec<Vec<u8>> {
+    use base64::Engine;
+    svm.expire_blockhash();
+    let msg = Message::new_with_blockhash(&[ix], Some(&signers[0].pubkey()), &svm.latest_blockhash());
+    let tx = VersionedTransaction::try_new(VersionedMessage::Legacy(msg), signers).unwrap();
+    let meta = svm.send_transaction(tx).expect("transaction failed");
+    meta.logs
+        .iter()
+        .filter_map(|l| l.strip_prefix("Program data: "))
+        .map(|d| base64::engine::general_purpose::STANDARD.decode(d).unwrap())
+        .collect()
+}
+
+/// Sets a token account's delegate (and delegated amount) directly.
+fn set_delegate(svm: &mut LiteSVM, key: Pubkey, delegate: Option<Pubkey>, delegated: u64) {
+    let mut acc = svm.get_account(&key).unwrap();
+    acc.data[72..76].copy_from_slice(&(delegate.is_some() as u32).to_le_bytes());
+    acc.data[76..108].copy_from_slice(delegate.unwrap_or_default().as_ref());
+    acc.data[121..129].copy_from_slice(&delegated.to_le_bytes());
+    svm.set_account(key, acc).unwrap();
+}
+
 fn assert_err(res: Result<(), String>, e: TellslipError) {
     let code = 6000 + e as u32;
     let msg = res.expect_err("expected the transaction to fail");
@@ -446,6 +469,31 @@ fn trip_needs_the_condition_to_hold() {
 }
 
 #[test]
+fn the_trip_is_announced_once_when_it_happens() {
+    use anchor_lang::Discriminator;
+    let mut e = setup();
+    arm(&mut e).unwrap();
+    let k = e.keeper.insecure_clone();
+    slot(&mut e, 1000);
+    let i = trip_ix(&e);
+    assert!(send_events(&mut e.svm, i, &[&k]).is_empty(), "nothing moved");
+    insiders_dump(&mut e);
+    let i = trip_ix(&e);
+    assert!(send_events(&mut e.svm, i, &[&k]).is_empty(), "holding, not tripped yet");
+    slot(&mut e, 1050);
+    let i = trip_ix(&e);
+    let events = send_events(&mut e.svm, i, &[&k]);
+    assert_eq!(events.len(), 1);
+    assert_eq!(&events[0][..8], tellslip::Tripped::DISCRIMINATOR);
+    let mut want = Vec::new();
+    want.extend_from_slice(e.owner.pubkey().as_ref());
+    want.extend_from_slice(e.mint.as_ref());
+    want.extend_from_slice(&1050u64.to_le_bytes());
+    assert_eq!(&events[0][8..], want.as_slice());
+    assert_eq!(guard(&e).unwrap().status, STATUS_TRIPPED);
+}
+
+#[test]
 fn early_buyers_trip_when_two_leave() {
     let mut e = setup();
     arm(&mut e).unwrap();
@@ -551,6 +599,35 @@ fn close_guard_revokes_and_refunds() {
 }
 
 #[test]
+fn close_leaves_an_approval_it_does_not_hold() {
+    let close = |e: &Env| ix(
+        tellslip::instruction::CloseGuard {},
+        tellslip::accounts::CloseGuard {
+            owner: e.owner.pubkey(), config: e.config, guard: guard_key(e), owner_token_account: e.owner_ta, token_program: TOKEN,
+        },
+        vec![],
+    );
+    // The owner revoked it themselves: closing still works.
+    let mut e = setup();
+    arm(&mut e).unwrap();
+    let owner = e.owner.insecure_clone();
+    set_delegate(&mut e.svm, e.owner_ta, None, 0);
+    let i = close(&e);
+    send(&mut e.svm, i, &[&owner]).unwrap();
+    assert!(guard(&e).is_none());
+    // The owner approved someone else since: that approval stays.
+    let mut e = setup();
+    arm(&mut e).unwrap();
+    let owner = e.owner.insecure_clone();
+    let other = Pubkey::new_unique();
+    set_delegate(&mut e.svm, e.owner_ta, Some(other), 5);
+    let i = close(&e);
+    send(&mut e.svm, i, &[&owner]).unwrap();
+    assert!(guard(&e).is_none());
+    assert_eq!(delegation(&e.svm, &e.owner_ta), (Some(other), 5));
+}
+
+#[test]
 fn only_the_owner_closes() {
     let mut e = setup();
     arm(&mut e).unwrap();
@@ -624,6 +701,14 @@ fn extend_refreshes_but_not_after_a_trip() {
     let i = extend(&e, classes.clone());
     send(&mut e.svm, i, &[&owner]).unwrap();
     assert_eq!(guard(&e).unwrap().watched[0].baseline, 20_000_000_000_000);
+    // the LP baseline is read again from the pool
+    let before = guard(&e).unwrap().lp_baseline;
+    assert!(before > 0);
+    let d = pool_data(&e, before / 2, 0);
+    put(&mut e.svm, e.pool, CPMM, d);
+    let i = extend(&e, classes.clone());
+    send(&mut e.svm, i, &[&owner]).unwrap();
+    assert_eq!(guard(&e).unwrap().lp_baseline, before / 2);
 
     insiders_dump(&mut e);
     let k = e.keeper.insecure_clone();
@@ -644,6 +729,17 @@ fn observe_writes_one_checkpoint_per_slot() {
         tellslip::accounts::Observe { watch: e.watch, pool_state: e.pool, base_vault: e.base_vault, quote_vault: e.quote_vault },
         vec![],
     );
+    // The first checkpoint is written whatever the slot.
+    let mut first = setup();
+    let mut clock = first.svm.get_sysvar::<Clock>();
+    clock.slot = 0;
+    first.svm.set_sysvar(&clock);
+    let fk = first.keeper.insecure_clone();
+    let i = observe(&first);
+    send(&mut first.svm, i, &[&fk]).unwrap();
+    let w = Watch::try_deserialize(&mut first.svm.get_account(&first.watch).unwrap().data.as_slice()).unwrap();
+    assert_eq!((w.count, w.checkpoints[0].slot), (1, 0));
+
     slot(&mut e, 10);
     let i = observe(&e);
     send(&mut e.svm, i, &[&k]).unwrap();

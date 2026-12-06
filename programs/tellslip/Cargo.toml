@@ -27,6 +27,7 @@ anchor-spl = { version = "1.2.2", features = ["token", "token_2022", "associated
 solana-program = "3"
 
 [dev-dependencies]
+base64 = "0.22"
 litesvm = "0.15.0"
 solana-message = "4"
 solana-transaction = "4"

@@ -90,3 +90,29 @@ pub fn handle_update_config(
     }
     Ok(())
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn limits(owner_reserve_bps: u16, hold_slots: u32, keeper_window_slots: u32) -> Limits {
+        Limits {
+            min_pool_quote: [0; MAX_QUOTES],
+            max_guard_quote: [0; MAX_QUOTES],
+            global_cap_quote: [0; MAX_QUOTES],
+            owner_reserve_bps,
+            hold_slots,
+            keeper_window_slots,
+        }
+    }
+
+    #[test]
+    fn limits_stay_in_their_bounds() {
+        assert!(limits(1_000, 10, 1_000).check().is_ok());
+        assert!(limits(0, 1_000, 0).check().is_ok());
+        assert!(limits(1_001, 50, 75).check().is_err());
+        assert!(limits(100, 9, 75).check().is_err());
+        assert!(limits(100, 1_001, 75).check().is_err());
+        assert!(limits(100, 50, 1_001).check().is_err());
+    }
+}
