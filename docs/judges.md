@@ -23,6 +23,7 @@ The [beta guide](beta.md) has the same steps with more detail.
 |---|---|
 | The program | [`3Cc1c7rzLGhRik52cBMkMgN6BWjBjMJsvrgszLRfBk2x`](https://solscan.io/account/3Cc1c7rzLGhRik52cBMkMgN6BWjBjMJsvrgszLRfBk2x?cluster=devnet) on devnet |
 | A practice sale, signed by the keeper, paid to the owner's account | [`7PG5…eAGB`](https://solscan.io/tx/7PG5EmDEH5EwFPmkubnGQJkHWWxWbh3TT5oHZ2E7wyjK9TQ5b1mvAT5ECmZnVVM8iWYikxEgBsR3sXcEd3WeAGB?cluster=devnet), 7 December 2026: floor 0.0884, expected 0.0938, paid 0.0936 practice SOL |
+| The build | The program on devnet hashes to `057188bc…f9286b`; `docker compose run --rm verify devnet` rebuilds it in the pinned image and compares ([program.md](program.md#release-order)) |
 | The rules the program enforces | [program.md](program.md) |
 | The tests that hold it to them | `programs/tellslip/tests`, run in CI against the Raydium CPMM and PumpSwap programs as deployed on devnet |
 

@@ -35,8 +35,10 @@ are made public, and you are credited unless you prefer not to be.
   same transaction. The keeper never holds tokens.
 - **Limits during the beta.** A cap per guard and on the total armed, set in
   the program's config.
-- **Verified build.** The deployed program matches this repository
-  (`solana-verify`); the link is in the README once it is deployed.
+- **Verified build.** The program on devnet is built in the pinned
+  `solana-verifiable-build` image, and anyone can rebuild it and compare the
+  hash with `docker compose run --rm verify devnet`
+  ([program.md](docs/program.md#release-order)).
 - **Keys stay out of the app.** CoinGecko, RPC and push keys live only in the
   Worker's secrets.
 

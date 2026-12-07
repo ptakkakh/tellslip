@@ -110,11 +110,23 @@ remote verification, `security.txt`, the verification PDA, and only then the
 upgrade authority is revoked. A new version is a new program ID: guards are
 armed again with one tap.
 
+The devnet program is the verifiable build of this repository: SHA-256
+`057188bc4160c825f3dc2000b28da248042fe40bca10c9a8583385fda7f9286b` over the
+executable without its trailing zero bytes, as `solana-verify` hashes it. To
+check it, build in the pinned image and compare with what devnet serves:
+
+```sh
+docker compose run --rm verify devnet
+```
+
+It prints both hashes and `match`. Remote verification through OtterSec's
+service and the on-chain verification record follow with the mainnet deploy.
+
 ## Where it runs
 
 | Cluster | Program | Upgrade authority | Since |
 |---|---|---|---|
-| devnet | [`3Cc1c7rzLGhRik52cBMkMgN6BWjBjMJsvrgszLRfBk2x`](https://explorer.solana.com/address/3Cc1c7rzLGhRik52cBMkMgN6BWjBjMJsvrgszLRfBk2x?cluster=devnet) | `2KWGQC3n7PxPux4FE42tHvZ5mqFNZCxT68FnuVQTLYMT` | slot 530425304, 7 December 2026; last upgraded at slot 530464168 (mint authority check) |
+| devnet | [`3Cc1c7rzLGhRik52cBMkMgN6BWjBjMJsvrgszLRfBk2x`](https://explorer.solana.com/address/3Cc1c7rzLGhRik52cBMkMgN6BWjBjMJsvrgszLRfBk2x?cluster=devnet) | `2KWGQC3n7PxPux4FE42tHvZ5mqFNZCxT68FnuVQTLYMT` | slot 530425304, 7 December 2026; last upgraded at slot 530509092 from the verifiable build |
 | mainnet | not deployed | | |
 
 The devnet config names keeper `4xjEWqTRZNsrfQSScgGe2fj3tkNSEQxqZ9SBJRsrvVVP`

@@ -13,7 +13,9 @@ cd /build
 PROGRAM_ID=3Cc1c7rzLGhRik52cBMkMgN6BWjBjMJsvrgszLRfBk2x
 SO=target/deploy/tellslip.so
 
-cargo build-sbf --manifest-path programs/tellslip/Cargo.toml -- --locked --frozen
+# SBPF v3, as `anchor build` targets: devnet refuses the v0 that
+# cargo build-sbf defaults to. `solana-verify` needs the same flag after `--`.
+cargo build-sbf --arch v3 --manifest-path programs/tellslip/Cargo.toml -- --locked --frozen
 
 hash() { python3 -c 'import hashlib,sys; d=open(sys.argv[1],"rb").read().rstrip(b"\0"); print(hashlib.sha256(d).hexdigest())' "$1"; }
 
