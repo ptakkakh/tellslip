@@ -5,10 +5,15 @@ export interface KV {
   delete(key: string): Promise<void>;
 }
 
+/** Cloudflare's rate limiting binding: counts at the edge, with no KV write. */
+export interface RateLimit {
+  limit(o: { key: string }): Promise<{ success: boolean }>;
+}
+
 export interface Env {
   /** CoinGecko responses, each kept at most 24 hours (docs/coingecko.md). */
   CACHE: KV;
-  /** Nonces, devices, rate counters, the CoinGecko credit governor. */
+  /** Nonces, devices, practice leases, the CoinGecko credit governor; rate counters only without the rate limit bindings. */
   STATE: KV;
   CG_BASE: string;
   COINGECKO_API_KEY: string;
@@ -22,6 +27,14 @@ export interface Env {
   /** The devnet keeper's practice endpoint and its shared secret. */
   PRACTICE_URL?: string;
   PRACTICE_SECRET?: string;
+  /**
+   * Per-minute limiters, one per bucket, sized in wrangler.jsonc like the
+   * numbers in src/index.ts. Without one (local runs), KV counts instead.
+   */
+  RATE_CG?: RateLimit;
+  RATE_RPC?: RateLimit;
+  RATE_AUTH?: RateLimit;
+  RATE_PRACTICE?: RateLimit;
   /** Firebase service account JSON for FCM HTTP v1. Without it, no pushes. */
   FCM_SERVICE_ACCOUNT?: string;
 }

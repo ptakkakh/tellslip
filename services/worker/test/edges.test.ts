@@ -73,6 +73,28 @@ describe('http helpers', () => {
 });
 
 describe('limit', () => {
+  it('lets a request through when KV refuses the write', async () => {
+    const env = makeEnv();
+    env.STATE.put = () => Promise.reject(new Error('KV put() limit exceeded for the day.'));
+    await limit(env, 'i', 'rpc', 2, 0);
+    expect((await call(env, '/health')).status).toBe(200);
+  });
+
+  it('counts at the edge when the binding is there, with no KV write', async () => {
+    const env = makeEnv();
+    const keys: string[] = [];
+    let left = 2;
+    env.RATE_RPC = { limit: async ({ key }) => (keys.push(key), { success: left-- > 0 }) };
+    await limit(env, 'i', 'rpc', 120);
+    await limit(env, 'i', 'rpc', 120);
+    expect(await fail(limit(env, 'i', 'rpc', 120))).toBe('429 Too many requests');
+    expect(keys).toEqual(['i', 'i', 'i']);
+    expect(env.STATE.map.size).toBe(0);
+    // Another bucket without its binding still counts in KV.
+    await limit(env, 'i', 'cg', 60, 0);
+    expect(env.STATE.map.get('rl:cg:i:0')).toEqual({ value: '1', ttl: 120 });
+  });
+
   it('counts per install, bucket and minute, kept 2 minutes', async () => {
     const env = makeEnv();
     const now = 120_000;

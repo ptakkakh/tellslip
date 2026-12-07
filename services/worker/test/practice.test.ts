@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { LEASES_PER_DAY } from '../src/practice';
+import { LEASES_PER_DAY, WAKE_WAITS_MS } from '../src/practice';
 import { call, makeEnv, mockFetch } from './helpers';
 
 const OWNER = 'G7bLabYPXjHafNcPpGAPq91WEokVUsXuQkXziiwZTgw2';
@@ -43,6 +43,56 @@ describe('practice', () => {
     }
     vi.setSystemTime(Date.now() + 61_000);
     expect((await call(e, ok.path, ok.init)).status).toBe(429);
+    vi.useRealTimers();
+  });
+
+  it('tries again while the keeper wakes, and never past a refusal', async () => {
+    vi.useFakeTimers();
+    const e = env();
+    const l = post('/v1/practice/lease', { owner: OWNER });
+    // Down, then the host's 503 while the machine starts, then the lease.
+    let n = 0;
+    const calls = mockFetch(() => {
+      n++;
+      if (n === 1) throw new TypeError('fetch failed');
+      return n === 2 ? new Response('starting', { status: 503 }) : new Response(JSON.stringify({ mint: MINT }));
+    });
+    const p = call(e, l.path, l.init);
+    // Each try waits its turn.
+    await vi.advanceTimersByTimeAsync(WAKE_WAITS_MS[0] - 1);
+    expect(calls).toHaveLength(1);
+    await vi.advanceTimersByTimeAsync(1);
+    expect(calls).toHaveLength(2);
+    await vi.advanceTimersByTimeAsync(WAKE_WAITS_MS[1]);
+    const res = await p;
+    expect(res.status).toBe(200);
+    expect(calls).toHaveLength(3);
+
+    // A 400 is the keeper's own answer: no second try.
+    vi.setSystemTime(Date.now() + 61_000);
+    const refused = mockFetch(() => new Response('{"error":"no"}', { status: 400 }));
+    const r = await call(e, l.path, l.init);
+    expect(r.status).toBe(502);
+    expect(await r.json()).toMatchObject({ error: 'Practice keeper refused' });
+    expect(refused).toHaveLength(1);
+    vi.useRealTimers();
+  });
+
+  it('gives up after the last wait, and the failed lease does not count', async () => {
+    vi.useFakeTimers();
+    const e = env();
+    const l = post('/v1/practice/lease', { owner: OWNER });
+    const calls = mockFetch(() => {
+      throw new TypeError('fetch failed');
+    });
+    const p = call(e, l.path, l.init);
+    await vi.advanceTimersByTimeAsync(WAKE_WAITS_MS.reduce((a, b) => a + b, 0));
+    const res = await p;
+    expect(res.status).toBe(502);
+    expect(await res.json()).toMatchObject({ error: 'Practice keeper did not answer' });
+    expect(calls).toHaveLength(WAKE_WAITS_MS.length + 1);
+    const counts = [...e.STATE.map].filter(([k]) => k.startsWith('day:lease:')).map(([, v]) => v);
+    expect(counts).toEqual([{ value: '0', ttl: 2 * 86_400 }]);
     vi.useRealTimers();
   });
 
