@@ -9,6 +9,7 @@ import {
   PUMPSWAP,
   TOKEN_PROGRAM,
   WSOL,
+  ata,
   armInstruction,
   findGuardPda,
   findWatchPda,
@@ -16,7 +17,7 @@ import {
 } from '@tellslip/sdk';
 
 import { type Chain, decodeWatch, tokenAccount } from './chain';
-import { type PracticeCoin, CPMM_DEVNET, ataIx, confirm, createCoin, createQuoteMint, mintToIx, newWallet, swapIx, transferSol } from './practice';
+import { type PracticeCoin, CPMM_DEVNET, ataIx, confirm, createCoin, createQuoteMint, newWallet, swapIx, transferIx, transferSol } from './practice';
 import { newMemory, tick } from './tick';
 
 export const SOL = 1_000_000_000n;
@@ -122,7 +123,8 @@ export async function e2e(
   const amount = 100_000n * 1_000_000n;
   const ot = await ataIx(payer, owner.address, coin.mint);
   const oq = await ataIx(payer, owner.address, quote);
-  await confirm(chain, payer, [transferSol(payer, owner.address, SOL / 10n), ot.ix, oq.ix, mintToIx(coin.mint, ot.address, payer, amount)]);
+  const stock = await ata(payer.address, coin.mint);
+  await confirm(chain, payer, [transferSol(payer, owner.address, SOL / 10n), ot.ix, oq.ix, transferIx(stock, ot.address, payer, amount)]);
 
   const [watchAddress] = await findWatchPda({ poolState: coin.pool }, { programAddress: chain.program });
   const watch = decodeWatch((await chain.many([watchAddress])).get(watchAddress)!.data);

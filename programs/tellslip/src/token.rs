@@ -47,13 +47,16 @@ const SAFE_EXTENSIONS: &[u16] = &[
     23, // TokenGroupMember
 ];
 
-/// Refuses a mint with a freeze authority, or a Token-2022 mint with any
+/// Refuses a mint that can still mint or freeze, or a Token-2022 mint with any
 /// extension outside `SAFE_EXTENSIONS` (transfer hook, permanent delegate,
 /// transfer fee, pausable, non-transferable, default frozen state...).
 pub fn check_mint(info: &AccountInfo) -> Result<()> {
     require!(is_token_program(info.owner), TellslipError::MintNotAllowed);
     let data = info.try_borrow_data()?;
     require!(data.len() >= 82, TellslipError::MintNotAllowed);
+    // mint_authority: COption<Pubkey> at 0. New supply could go to a wallet
+    // nobody watches and be sold without any watched balance falling.
+    require!(data[0..4] == [0, 0, 0, 0], TellslipError::MintNotAllowed);
     // freeze_authority: COption<Pubkey> at 46
     require!(data[46..50] == [0, 0, 0, 0], TellslipError::MintNotAllowed);
     if *info.owner == anchor_spl::token::ID || data.len() == 82 {
@@ -166,6 +169,20 @@ mod tests {
 
     fn ok(program: &Pubkey, mut d: Vec<u8>) -> bool {
         with(program, &mut d, |i| check_mint(i).is_ok())
+    }
+
+    #[test]
+    fn mints_that_can_still_mint_are_refused() {
+        for program in [TOKEN, TOKEN_2022] {
+            let mut d = mint(false);
+            d[0] = 1;
+            d[4..36].copy_from_slice(Pubkey::new_unique().as_ref());
+            assert!(!ok(&program, d));
+        }
+        // Any non-zero tag counts: the option is not read as a bool.
+        let mut d = mint(false);
+        d[3] = 1;
+        assert!(!ok(&TOKEN, d));
     }
 
     #[test]

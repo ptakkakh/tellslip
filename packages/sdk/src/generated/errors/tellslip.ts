@@ -33,7 +33,7 @@ export const TELLSLIP_ERROR__POOL_SWAP_DISABLED = 0x1776; // 6006
 export const TELLSLIP_ERROR__POOL_TOO_SMALL = 0x1777; // 6007
 /** LpNotBurned: Less than 95% of the pool's LP is burned */
 export const TELLSLIP_ERROR__LP_NOT_BURNED = 0x1778; // 6008
-/** MintNotAllowed: Mint has a freeze authority or an extension that can block a sale */
+/** MintNotAllowed: Mint can still mint or freeze, or has an extension that can block a sale */
 export const TELLSLIP_ERROR__MINT_NOT_ALLOWED = 0x1779; // 6009
 /** ZeroAmount: Amount must be above zero */
 export const TELLSLIP_ERROR__ZERO_AMOUNT = 0x177a; // 6010
@@ -125,7 +125,7 @@ if (process.env["NODE_ENV"] !== "production") {
     [TELLSLIP_ERROR__GUARD_MISMATCH]: `Account does not match the guard`,
     [TELLSLIP_ERROR__KEEPER_WINDOW]: `Only a keeper may sell during the keeper window`,
     [TELLSLIP_ERROR__LP_NOT_BURNED]: `Less than 95% of the pool's LP is burned`,
-    [TELLSLIP_ERROR__MINT_NOT_ALLOWED]: `Mint has a freeze authority or an extension that can block a sale`,
+    [TELLSLIP_ERROR__MINT_NOT_ALLOWED]: `Mint can still mint or freeze, or has an extension that can block a sale`,
     [TELLSLIP_ERROR__NOT_ADMIN]: `Signer is not the config admin`,
     [TELLSLIP_ERROR__NOT_ENOUGH_CHECKPOINTS]: `Not enough price checkpoints since the trip`,
     [TELLSLIP_ERROR__NOT_EXPIRED]: `The guard has not expired`,

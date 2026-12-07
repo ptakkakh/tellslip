@@ -1,15 +1,16 @@
 // Practice on devnet: lend a practice coin to a session key, then dump it on
 // request so the keeper trips and sells the guard the app armed. Coins are
 // reused: a lease tops the insiders back up and buys the pool back to its
-// opening price, because a new pool costs 0.15 SOL on devnet.
+// opening price, because a new pool costs 0.15 SOL on devnet. Tokens come from
+// the payer's stock: a practice coin cannot be minted, or arming refuses it.
 import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 
 import { type Address, type KeyPairSigner, address, createKeyPairSignerFromBytes } from '@solana/kit';
-import { CLASS_INSIDER, findWatchPda } from '@tellslip/sdk';
+import { CLASS_INSIDER, ata, findWatchPda } from '@tellslip/sdk';
 
 import { type Chain, tokenAccount } from './chain';
-import { type PracticeCoin, ataIx, confirm, mintToIx, swapIx, transferSol } from './practice';
+import { type PracticeCoin, SUPPLY, ataIx, canMint, confirm, mintToIx, revokeMintIx, swapIx, transferIx, transferSol } from './practice';
 
 const K = 1_000_000n;
 /** Tokens lent per practice guard: 100,000, about 0.1 of the practice quote. */
@@ -41,6 +42,9 @@ export function loadCoins(dir: string, cluster: 'devnet' | 'localnet'): Practice
     .filter((c) => c.cluster === cluster);
 }
 
+/** A mint's supply, at bytes 36..44. */
+const supplyOf = (data: Uint8Array) => new DataView(data.buffer, data.byteOffset + 36, 8).getBigUint64(0, true);
+
 export class Practice {
   private next = 0;
   constructor(
@@ -56,20 +60,28 @@ export class Practice {
     return createKeyPairSignerFromBytes(Uint8Array.from(secret));
   }
 
-  /** Every watched wallet back to its starting balance and the pool back to its opening quote reserve. */
+  /**
+   * Every watched wallet back to its starting balance and the pool back to its
+   * opening quote reserve. A coin made before mints were checked is sealed
+   * first: the rest of its supply goes to the payer and the mint authority is
+   * revoked.
+   */
   private async reset(coin: PracticeCoin) {
-    const accounts = await this.chain.many([coin.quoteVault, ...coin.wallets.map((w) => w.tokenAccount)]);
+    const pb = await ataIx(this.payer, this.payer.address, coin.mint);
+    const accounts = await this.chain.many([coin.mint, coin.quoteVault, ...coin.wallets.map((w) => w.tokenAccount)]);
+    const mint = accounts.get(coin.mint);
+    const seal = mint && canMint(mint.data) ? [pb.ix, mintToIx(coin.mint, pb.address, this.payer, SUPPLY - supplyOf(mint.data)), revokeMintIx(coin.mint, this.payer)] : [];
     const ixs = coin.wallets
       .map((w) => ({ w, bal: tokenAccount(accounts.get(w.tokenAccount))?.amount ?? 0n, want: w.class === CLASS_INSIDER ? INSIDER_BALANCE : EARLY_BALANCE }))
       .filter((x) => x.bal < x.want)
-      .map((x) => mintToIx(coin.mint, x.w.tokenAccount, this.payer, x.want - x.bal));
-    if (ixs.length) await confirm(this.chain, this.payer, ixs);
+      .map((x) => transferIx(pb.address, x.w.tokenAccount, this.payer, x.want - x.bal));
+    if (seal.length || ixs.length) await confirm(this.chain, this.payer, [...seal, ...ixs]);
 
     const quote = tokenAccount(accounts.get(coin.quoteVault))?.amount ?? 0n;
     if (quote < OPENING_QUOTE) {
-      // The payer is the practice quote's mint authority: mint and buy back.
+      // The payer is the practice quote's mint authority: mint and buy back,
+      // which also returns the sold tokens to the payer's stock.
       const pq = await ataIx(this.payer, this.payer.address, coin.quoteMint);
-      const pb = await ataIx(this.payer, this.payer.address, coin.mint);
       const need = ((OPENING_QUOTE - quote) * 10_025n) / 10_000n;
       await confirm(this.chain, this.payer, [
         pq.ix,
@@ -86,7 +98,8 @@ export class Practice {
     const ot = await ataIx(this.payer, owner, coin.mint);
     const oq = await ataIx(this.payer, owner, coin.quoteMint);
     const balance = await this.chain.rpc.getBalance(owner, { commitment: 'confirmed' }).send();
-    const ixs = [ot.ix, oq.ix, mintToIx(coin.mint, ot.address, this.payer, LEASE_AMOUNT)];
+    const stock = await ata(this.payer.address, coin.mint);
+    const ixs = [ot.ix, oq.ix, transferIx(stock, ot.address, this.payer, LEASE_AMOUNT)];
     if (balance.value < SESSION_LAMPORTS) ixs.unshift(transferSol(this.payer, owner, SESSION_LAMPORTS - balance.value));
     await confirm(this.chain, this.payer, ixs);
     const [watch] = await findWatchPda({ poolState: coin.pool }, { programAddress: this.chain.program });

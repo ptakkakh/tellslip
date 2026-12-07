@@ -15,3 +15,6 @@ Nothing released yet. The first beta, 0.1.0, is planned for 11 December 2026.
   too.
 - A wallet that switched accounts gets a clear message instead of a failed
   transaction.
+- A coin whose creator can still mint more cannot be guarded: new supply could
+  be sold from a wallet nobody watches without any watched balance falling.
+  Practice coins are minted once and their mint authority revoked.

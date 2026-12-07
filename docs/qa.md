@@ -24,8 +24,8 @@ the release.
 - The approval is exactly the armed amount, and moving more fails.
 - A trip that does not hold for the required slots does not open the window.
 - Arming fails for a pool off the allow list, with swaps disabled, under the
-  minimum size, with less than 95% of LP burned, or for a mint with a freeze
-  authority or a Token-2022 extension outside the allow list.
+  minimum size, with less than 95% of LP burned, or for a mint with a mint
+  or freeze authority or a Token-2022 extension outside the allow list.
 - Arming fails over each beta limit.
 - `close_guard` and `revoke_all` leave no approval behind; `expire` works only
   after 30 days, and an expired guard neither trips nor sells.

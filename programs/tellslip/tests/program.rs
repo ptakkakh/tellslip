@@ -414,6 +414,14 @@ fn arm_refuses_what_it_should() {
 
     // a mint with a freeze authority
     put(&mut e.svm, e.mint, TOKEN, mint_data(1_000_000_000_000, Some(Pubkey::new_unique())));
+    let i = arm_ix(&e, 1_000_000_000, classes.clone(), watched_metas(&e));
+    assert_err(send(&mut e.svm, i, &[&e.owner.insecure_clone()]), TellslipError::MintNotAllowed);
+
+    // a mint that can still mint: new supply would reach a wallet nobody watches
+    let mut d = mint_data(1_000_000_000_000, None);
+    d[0..4].copy_from_slice(&1u32.to_le_bytes());
+    d[4..36].copy_from_slice(Pubkey::new_unique().as_ref());
+    put(&mut e.svm, e.mint, TOKEN, d);
     let i = arm_ix(&e, 1_000_000_000, classes, watched_metas(&e));
     assert_err(send(&mut e.svm, i, &[&e.owner.insecure_clone()]), TellslipError::MintNotAllowed);
 

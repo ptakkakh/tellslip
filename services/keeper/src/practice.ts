@@ -116,6 +116,22 @@ export const mintToIx = (mint: Address, to: Address, authority: KeyPairSigner, a
   data: Uint8Array.of(7, ...le64(amount)),
 });
 
+export const transferIx = (from: Address, to: Address, owner: KeyPairSigner, amount: bigint): Instruction => ({
+  programAddress: TOKEN_PROGRAM,
+  accounts: [w(from), w(to), rs(owner)],
+  data: Uint8Array.of(3, ...le64(amount)),
+});
+
+/** SetAuthority(MintTokens, None): nobody can mint again, which arming requires. */
+export const revokeMintIx = (mint: Address, authority: KeyPairSigner): Instruction => ({
+  programAddress: TOKEN_PROGRAM,
+  accounts: [w(mint), rs(authority)],
+  data: Uint8Array.of(6, 0, 0),
+});
+
+/** Whether a mint account (82 bytes or more) can still mint: its COption tag at 0. */
+export const canMint = (data: Uint8Array): boolean => data.length >= 82 && data.subarray(0, 4).some((b) => b !== 0);
+
 const burnIx = (account: Address, mint: Address, owner: KeyPairSigner, amount: bigint): Instruction => ({
   programAddress: TOKEN_PROGRAM,
   accounts: [w(account), w(mint), rs(owner)],
@@ -150,6 +166,9 @@ async function cpmmAddresses(base: Address, quote: Address) {
   };
 }
 
+/** Every practice coin's supply, 1B tokens of 6 decimals. */
+export const SUPPLY = 1_000_000_000n * 1_000_000n;
+
 /** A practice quote mint (9 decimals) whose authority is `payer`. */
 export async function createQuoteMint(chain: Chain, payer: KeyPairSigner): Promise<Address> {
   const mint = await generateKeyPairSigner();
@@ -158,9 +177,11 @@ export async function createQuoteMint(chain: Chain, payer: KeyPairSigner): Promi
 }
 
 /**
- * A coin of 1B tokens (6 decimals); 100M of them against `quoteIn` in a CPMM
- * pool whose LP is burned; two insiders with 5M each and four early buyers
- * with 1M each. `payer` is the authority of both mints.
+ * A coin of 1B tokens (6 decimals), all minted at once and the mint authority
+ * then revoked; 100M of them against `quoteIn` in a CPMM pool whose LP is
+ * burned; two insiders with 5M each and four early buyers with 1M each. The
+ * rest stays with `payer` as the stock leases draw on. `payer` remains the
+ * authority of the practice quote mint.
  */
 export async function createCoin(chain: Chain, cluster: string, payer: KeyPairSigner, quoteMint: Address, quoteIn: bigint): Promise<PracticeCoin> {
   const K = 1_000_000n;
@@ -171,7 +192,13 @@ export async function createCoin(chain: Chain, cluster: string, payer: KeyPairSi
   const cb = await ataIx(payer, payer.address, mint.address);
   const cq = await ataIx(payer, payer.address, quoteMint);
   const baseIn = 100_000_000n * K;
-  await confirm(chain, payer, [cb.ix, cq.ix, mintToIx(mint.address, cb.address, payer, baseIn), mintToIx(quoteMint, cq.address, payer, quoteIn)]);
+  await confirm(chain, payer, [
+    cb.ix,
+    cq.ix,
+    mintToIx(mint.address, cb.address, payer, SUPPLY),
+    revokeMintIx(mint.address, payer),
+    mintToIx(quoteMint, cq.address, payer, quoteIn),
+  ]);
 
   const [c0, c1, a0, a1] = c.lo === mint.address ? [cb.address, cq.address, baseIn, quoteIn] : [cq.address, cb.address, quoteIn, baseIn];
   const creatorLp = await ata(payer.address, c.lpMint);
@@ -195,7 +222,7 @@ export async function createCoin(chain: Chain, cluster: string, payer: KeyPairSi
     const { signer: kp, secret } = await newWallet();
     const t = await ataIx(payer, kp.address, mint.address);
     const q = await ataIx(payer, kp.address, quoteMint);
-    await confirm(chain, payer, [t.ix, q.ix, mintToIx(mint.address, t.address, payer, (cls === CLASS_INSIDER ? 5_000_000n : 1_000_000n) * K)]);
+    await confirm(chain, payer, [t.ix, q.ix, transferIx(cb.address, t.address, payer, (cls === CLASS_INSIDER ? 5_000_000n : 1_000_000n) * K)]);
     wallets.push({ secret, address: kp.address, tokenAccount: t.address, quoteAccount: q.address, class: cls });
   }
   return {

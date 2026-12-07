@@ -78,7 +78,8 @@ Real sales through both programs, as deployed on devnet, are tested in
 - the pool's program is not on the allow list, swaps are disabled, or the
   quote reserve is below the minimum;
 - less than 95% of the LP is burned (locked LP is not counted yet);
-- the mint has a freeze authority, or a Token-2022 extension other than
+- the mint still has a mint authority (new supply could be sold from a wallet
+  nobody watches) or a freeze authority, or a Token-2022 extension other than
   metadata and group pointers (a transfer hook, a permanent delegate, a transfer
   fee or a pause can block or skim a sale);
 - the owner's own wallet is in the watch list (the app also leaves out wallets

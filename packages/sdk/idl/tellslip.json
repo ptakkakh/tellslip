@@ -1030,7 +1030,7 @@
     {
       "code": 6009,
       "name": "MintNotAllowed",
-      "msg": "Mint has a freeze authority or an extension that can block a sale"
+      "msg": "Mint can still mint or freeze, or has an extension that can block a sale"
     },
     {
       "code": 6010,

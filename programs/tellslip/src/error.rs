@@ -20,7 +20,7 @@ pub enum TellslipError {
     PoolTooSmall,
     #[msg("Less than 95% of the pool's LP is burned")]
     LpNotBurned,
-    #[msg("Mint has a freeze authority or an extension that can block a sale")]
+    #[msg("Mint can still mint or freeze, or has an extension that can block a sale")]
     MintNotAllowed,
     #[msg("Amount must be above zero")]
     ZeroAmount,

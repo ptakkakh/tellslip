@@ -14,7 +14,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { canary } from '../src/canary';
 import { Chain, tokenAccount } from '../src/chain';
 import { LEASE_AMOUNT, Practice, loadCoins } from '../src/lease';
-import { CPMM_DEVNET } from '../src/practice';
+import { CPMM_DEVNET, canMint } from '../src/practice';
 import { runTicks } from '../src/loop';
 import { type E2eResult, SOL, airdrop, clusterOf, dumpInsiders, e2e, ensureConfig, saveCoin } from '../src/scenario';
 import { newStatus } from '../src/server';
@@ -71,6 +71,8 @@ describe.skipIf(!RPC)('on localnet', () => {
     expect(run.coin.wallets.map((w) => w.class)).toEqual([CLASS_INSIDER, CLASS_INSIDER, 1, 1, 1, 1]);
     expect(run.coin.wallets.map((w) => tokenAccount(held.get(w.tokenAccount))?.amount)).toEqual([500_000n * K, 500_000n * K, 1_000_000n * K, 1_000_000n * K, 1_000_000n * K, 1_000_000n * K]);
     expect(run.coin.cluster).toBe('localnet');
+    // Nobody can mint the coin, or arming would have refused it.
+    expect(canMint((await chain.many([run.coin.mint])).get(run.coin.mint)!.data)).toBe(false);
     // The practice config: its quote mint first, small pools, a short hold.
     const c = await chain.config();
     const none = '11111111111111111111111111111111';
