@@ -3,6 +3,8 @@
 COINGECKO_API_KEY=
 SESSION_SECRET=
 RPC_MAINNET=
+# Not api.devnet.solana.com: it refuses Worker requests (README, Devnet RPC).
+RPC_DEVNET=
 # Optional
 HELIUS_WEBHOOK_SECRET=
 KEEPER_HOOK_SECRET=

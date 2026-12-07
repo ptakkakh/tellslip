@@ -9,8 +9,7 @@
   "triggers": { "crons": ["*/10 * * * *"] },
   "vars": {
     "CG_BASE": "https://pro-api.coingecko.com/api/v3",
-    "SIWS_DOMAIN": "tellslip.app",
-    "RPC_DEVNET": "https://api.devnet.solana.com"
+    "SIWS_DOMAIN": "tellslip.app"
   },
   "kv_namespaces": [
     { "binding": "CACHE", "id": "00000000000000000000000000000000" },
