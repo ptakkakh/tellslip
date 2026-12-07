@@ -25,6 +25,15 @@ pieniędzy. Portfel ustawiony na devnet jest opcjonalny: podłączony trzyma
 monetę ćwiczebną i podpisuje strażnika, a bez niego aplikacja podpisuje
 własnym kluczem devnet.
 
+<p align="center"><img src="docs/images/demo.webp" width="300" alt="Ćwiczenie na devnecie: uzbrojenie, sprzedaż insiderów, sprzedaż strażnika i paragon"></p>
+
+| Kogo byśmy pilnowali | Co pokaże portfel | Okres wstrzymania | Paragon na zablokowanym ekranie |
+|---|---|---|---|
+| <img src="docs/images/sheet.png" width="180" alt="Trzy wiersze: insiderzy, wcześni kupujący, podłoga"> | <img src="docs/images/consent.png" width="180" alt="Może i nie może, przed zgodą w portfelu"> | <img src="docs/images/countdown.png" width="180" alt="Obserwowane portfele zaczęły sprzedawać; sprzedaż za 3 s"> | <img src="docs/images/lock-screen.png" width="180" alt="You are out na ekranie blokady"> |
+
+Nagrane na emulatorze Androida z monetą ćwiczebną na devnecie; oczekiwanie w
+animacji jest skrócone.
+
 ## Jak to działa
 
 | Krok | Co się dzieje | Gdzie |

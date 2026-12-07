@@ -24,6 +24,15 @@ The beta runs on Solana devnet with practice coins and no real money. A wallet
 set to devnet is optional: connected, it holds the practice coin and signs the
 guard; without one, the app signs with a devnet key of its own.
 
+<p align="center"><img src="docs/images/demo.webp" width="300" alt="Practice on devnet: arm a guard, make the insiders sell, the guard sells and shows the receipt"></p>
+
+| Who we would watch | What your wallet will show | The hold | The receipt, phone locked |
+|---|---|---|---|
+| <img src="docs/images/sheet.png" width="180" alt="The three rows: insiders, early buyers, floor"> | <img src="docs/images/consent.png" width="180" alt="Can and cannot, before the wallet's approval"> | <img src="docs/images/countdown.png" width="180" alt="The wallets you watch started selling; sells in 3 s"> | <img src="docs/images/lock-screen.png" width="180" alt="You are out, on the lock screen"> |
+
+Recorded on an Android emulator with a practice coin on devnet; waits in the
+animation are shortened.
+
 ## How it works
 
 | Step | What happens | Where |
