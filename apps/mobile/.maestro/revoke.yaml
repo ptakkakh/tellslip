@@ -40,6 +40,8 @@ name: revoke
     timeout: 30000
 - assertVisible: "Down 0% of the 25% that sets it off"
 - takeScreenshot: guard
+- scrollUntilVisible:
+    element: Revoke this guard
 - tapOn: Revoke this guard
 - extendedWaitUntil:
     visible: Nothing armed

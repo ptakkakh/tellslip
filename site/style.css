@@ -7,7 +7,7 @@ h1 { font-size: 2rem; margin: 0 0 .5rem; }
 h2 { font-size: 1.2rem; margin: 2rem 0 .5rem; }
 a { color: var(--accent); }
 .muted { color: var(--muted); }
-code { font-family: "DM Mono", ui-monospace, monospace; font-size: .9em; }
+code { font-family: Inter, system-ui, sans-serif; font-weight: 500; font-size: .95em; }
 table { border-collapse: collapse; width: 100%; }
 td, th { border-top: 1px solid var(--line); padding: .5rem .25rem; text-align: left; vertical-align: top; }
 nav { display: flex; gap: 1.25rem; margin-bottom: 2.5rem; }

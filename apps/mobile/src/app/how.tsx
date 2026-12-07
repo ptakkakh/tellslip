@@ -6,12 +6,12 @@ import { SafeAreaView } from 'react-native-safe-area-context'
 
 import { TRUST } from '@/tellslip/format'
 import { color, font, space } from '@/tellslip/theme'
-import { Body, Card, Icon, IconButton, Muted, Row, Section, Strong, Title } from '@/tellslip/ui'
+import { Body, Icon, IconButton, Muted, Numbered, Row, Section, Title } from '@/tellslip/ui'
 
 const STEPS = [
-  { n: '1', title: 'Arm', text: 'Pick an amount of a token you hold. Your wallet approves that amount to the Tellslip program for 30 days, and nothing else.' },
-  { n: '2', title: 'Watch', text: 'The guard watches up to 12 wallets: the creator, the wallets it funded, the first buyers and large early holders.' },
-  { n: '3', title: 'Out', text: 'When they start dumping, the program sells the amount you armed at no less than the floor and pays your own account.' },
+  { title: 'Arm', text: 'Pick an amount of a token you hold. Your wallet approves that amount to the Tellslip program for 30 days, and nothing else.' },
+  { title: 'Watch', text: 'The guard watches up to 12 wallets: the creator, the wallets it funded, the first buyers and large early holders.' },
+  { title: 'Out', text: 'When they start dumping, the program sells the amount you armed at no less than the floor and pays your own account.' },
 ]
 
 const PROMISES = [
@@ -28,22 +28,11 @@ export default function How() {
         <Title>How Tellslip works</Title>
       </View>
       <ScrollView contentContainerStyle={st.body}>
-        <View style={{ gap: space.m }}>
-          {STEPS.map((s) => (
-            <View key={s.n} style={st.step}>
-              <View style={st.num}>
-                <Strong style={{ color: color.inkOnBrand }}>{s.n}</Strong>
-              </View>
-              <View style={{ flex: 1, gap: 2 }}>
-                <Strong>{s.title}</Strong>
-                <Muted>{s.text}</Muted>
-              </View>
-            </View>
-          ))}
-        </View>
+        <Numbered items={STEPS} />
 
-        <Card>
-          <Body style={{ fontFamily: font.bodyBold }}>{TRUST}</Body>
+        <View>
+          <Section title="What it can never do" />
+          <Body style={{ fontFamily: font.bodyBold, paddingBottom: space.xs }}>{TRUST}</Body>
           {PROMISES.map((p) => (
             <View key={p.title} style={st.promise}>
               <Icon name="check" size={20} tint={color.safe} />
@@ -53,7 +42,7 @@ export default function How() {
               </View>
             </View>
           ))}
-        </Card>
+        </View>
 
         <View>
           <Section title="What sets a guard off" />
@@ -88,7 +77,5 @@ const st = StyleSheet.create({
   screen: { flex: 1, backgroundColor: color.bg },
   bar: { flexDirection: 'row', alignItems: 'center', gap: space.m, paddingHorizontal: space.m, paddingVertical: space.s },
   body: { paddingHorizontal: space.m, paddingTop: space.s, paddingBottom: space.xl, gap: space.l },
-  step: { flexDirection: 'row', gap: space.m, alignItems: 'flex-start' },
-  num: { width: 28, height: 28, borderRadius: 8, backgroundColor: color.brand, alignItems: 'center', justifyContent: 'center', marginTop: 2 },
   promise: { flexDirection: 'row', gap: space.s, alignItems: 'flex-start', paddingTop: space.s },
 })

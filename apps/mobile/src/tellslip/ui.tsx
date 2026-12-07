@@ -1,8 +1,10 @@
 import MaterialIcons from '@expo/vector-icons/MaterialIcons'
-import { type ComponentProps, type ReactNode, useEffect, useState } from 'react'
+import { type ComponentProps, type ReactNode, useEffect, useState, useSyncExternalStore } from 'react'
 import { ActivityIndicator, Pressable, type StyleProp, StyleSheet, Text, type TextStyle, View, type ViewStyle } from 'react-native'
 import Animated, {
   FadeInDown,
+  FadeInUp,
+  FadeOutUp,
   useAnimatedStyle,
   useReducedMotion,
   useSharedValue,
@@ -10,8 +12,10 @@ import Animated, {
   withSpring,
   withTiming,
 } from 'react-native-reanimated'
+import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import Svg, { Circle, Defs, G, LinearGradient, Path, Stop } from 'react-native-svg'
 
+import { dismissNotice, notices, subscribeNotices } from './notice'
 import { color, font, radius, space } from './theme'
 
 type T = { children: ReactNode; style?: StyleProp<TextStyle>; selectable?: boolean; numberOfLines?: number }
@@ -100,18 +104,18 @@ export function Button(p: {
   onPress: () => void
   busy?: boolean
   disabled?: boolean
-  kind?: 'main' | 'plain' | 'danger' | 'quiet'
+  kind?: 'main' | 'plain' | 'danger' | 'quiet' | 'dangerText'
   icon?: IconName
 }) {
   const kind = p.kind ?? 'main'
   const off = p.disabled || p.busy
-  const ink = kind === 'main' ? color.inkOnBrand : kind === 'danger' ? color.tripped : color.text
+  const ink = kind === 'main' ? color.inkOnBrand : kind === 'danger' || kind === 'dangerText' ? color.tripped : color.text
   return (
     <Press
       busy={p.busy}
       disabled={off}
       onPress={p.onPress}
-      style={[s.button, kind === 'main' ? s.main : kind === 'quiet' ? s.quiet : kind === 'danger' ? s.danger : s.plain, off && s.off]}
+      style={[s.button, kind === 'main' ? s.main : kind === 'quiet' ? s.quiet : kind === 'danger' ? s.danger : s.plain, kind === 'dangerText' && s.short, off && s.off]}
       pressedStyle={kind === 'main' ? s.mainPressed : s.otherPressed}
     >
       {p.busy ? (
@@ -253,6 +257,23 @@ export function Steps({ at, of }: { at: number; of: number }) {
   )
 }
 
+/** Numbered steps: an orange 01, 02, 03 beside each, a rule between them. */
+export function Numbered({ items }: { items: { title?: string; text: string }[] }) {
+  return (
+    <View>
+      {items.map((it, i) => (
+        <View key={it.text} style={[s.numbered, i > 0 && s.numberedRule]}>
+          <Text style={s.numeral}>{String(i + 1).padStart(2, '0')}</Text>
+          <View style={{ flex: 1, gap: 2 }}>
+            {it.title ? <Strong>{it.title}</Strong> : null}
+            {it.title ? <Muted>{it.text}</Muted> : <Body>{it.text}</Body>}
+          </View>
+        </View>
+      ))}
+    </View>
+  )
+}
+
 /** A bar for how close something is to a line: 0 to 1. */
 export function Meter({ value, tone }: { value: number; tone: Tone }) {
   const pct = Math.round(Math.min(1, Math.max(0, value)) * 100)
@@ -316,6 +337,78 @@ export function ActionBar({ actions }: { actions: Action[] }) {
 
 export const Divider = () => <View style={s.divider} />
 
+/**
+ * The orange block at the top of a screen: its bar, a label, one big number
+ * with its unit and plain facts under it. Red while a guard sells.
+ */
+export function Block(p: { bar: ReactNode; label?: string; amount?: string; unit?: string; facts?: string[]; selling?: boolean; children?: ReactNode }) {
+  return (
+    <View style={[s.block, p.selling && s.blockSelling]}>
+      <View style={s.blockBar}>{p.bar}</View>
+      {p.label ? <Small style={s.blockLabel}>{p.label}</Small> : null}
+      {p.amount ? (
+        <View style={s.amountLine}>
+          <Text style={s.blockAmount}>{p.amount}</Text>
+          <Text style={s.blockUnit}>{p.unit}</Text>
+        </View>
+      ) : null}
+      {p.facts ? (
+        <View accessibilityLiveRegion="polite" style={s.facts}>
+          {p.facts.map((f, i) => (
+            <View key={f} style={s.fact}>
+              {i > 0 ? <View style={s.factRule} /> : null}
+              <Small style={s.factText}>{f}</Small>
+            </View>
+          ))}
+        </View>
+      ) : null}
+      {p.children}
+    </View>
+  )
+}
+
+/** Big words in ink on the block, for a screen that has no number to show. */
+export const BlockText = ({ title, lead }: { title: string; lead?: string }) => (
+  <View style={s.blockText}>
+    <Text style={s.blockTitle}>{title}</Text>
+    {lead ? <Text style={s.blockLead}>{lead}</Text> : null}
+  </View>
+)
+
+/** The dark sheet that slides over the block. */
+export const Sheet = ({ children, bottom = 0 }: { children: ReactNode; bottom?: number }) => (
+  <View style={[s.sheet, { paddingBottom: space.l + bottom }]}>{children}</View>
+)
+
+/** The mark and the wordmark, in ink, for the bar on the block. */
+export const Wordmark = () => (
+  <View style={s.wordmark}>
+    <Mark bare size={26} />
+    <Text style={s.wordText}>Tellslip</Text>
+  </View>
+)
+
+/** Notices drop in at the top, clear of the buttons, and leave by themselves; a tap closes one. */
+export function Notices() {
+  const list = useSyncExternalStore(subscribeNotices, notices)
+  const top = useSafeAreaInsets().top
+  return (
+    <View pointerEvents="box-none" style={[s.notices, { top: top + space.s }]}>
+      {list.map((n) => (
+        <Animated.View key={n.id} entering={FadeInUp.duration(220)} exiting={FadeOutUp.duration(180)}>
+          <Pressable accessibilityRole="alert" onPress={() => dismissNotice(n.id)} style={s.notice}>
+            <Icon name={n.tone === 'error' ? 'error-outline' : n.tone === 'safe' ? 'check-circle-outline' : 'info-outline'} size={22} tint={n.tone === 'error' ? color.tripped : n.tone === 'safe' ? color.safe : color.brand} />
+            <View style={{ flex: 1, gap: 2 }}>
+              <Text style={s.noticeTitle}>{n.title}</Text>
+              {n.body ? <Small style={{ color: color.text2 }}>{n.body}</Small> : null}
+            </View>
+          </Pressable>
+        </Animated.View>
+      ))}
+    </View>
+  )
+}
+
 export const s = StyleSheet.create({
   heading: { fontFamily: font.head, fontSize: 28, lineHeight: 34, color: color.text, letterSpacing: -0.6 },
   title: { fontFamily: font.head, fontSize: 19, lineHeight: 25, color: color.text, letterSpacing: -0.3 },
@@ -365,4 +458,47 @@ export const s = StyleSheet.create({
   actionPressed: { backgroundColor: color.raised },
   actionText: { fontFamily: font.bodyMedium, color: color.text2, fontSize: 12.5 },
   divider: { height: StyleSheet.hairlineWidth, backgroundColor: color.line },
+  short: { minHeight: 44 },
+  numbered: { flexDirection: 'row', gap: space.m - 4, alignItems: 'flex-start', paddingVertical: space.m - 4 },
+  numberedRule: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: color.line },
+  numeral: { width: 26, paddingTop: 1, fontFamily: font.head, fontSize: 15, color: color.brand, fontVariant: ['tabular-nums'] },
+  block: { backgroundColor: color.brand, paddingHorizontal: space.m, paddingBottom: space.xl + space.s },
+  blockSelling: { backgroundColor: color.tripped },
+  blockBar: { flexDirection: 'row', alignItems: 'center', gap: space.s, paddingVertical: space.xs },
+  blockLabel: { marginTop: space.l, color: color.inkOnBrand, opacity: 0.7, fontFamily: font.bodyBold },
+  amountLine: { flexDirection: 'row', alignItems: 'baseline', gap: space.s, flexWrap: 'wrap' },
+  blockAmount: { fontFamily: font.amount, fontSize: 44, lineHeight: 52, color: color.inkOnBrand, letterSpacing: -1.4, fontVariant: ['tabular-nums'] },
+  blockUnit: { fontFamily: font.bodyBold, fontSize: 18, color: color.inkOnBrand },
+  facts: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', marginTop: space.xs },
+  fact: { flexDirection: 'row', alignItems: 'center' },
+  factRule: { width: 1, height: 12, backgroundColor: color.inkOnBrand, opacity: 0.35, marginHorizontal: space.s + 2 },
+  factText: { color: color.inkOnBrand, fontFamily: font.bodyMedium, fontSize: 14 },
+  sheet: {
+    flex: 1,
+    marginTop: -space.l,
+    backgroundColor: color.bg,
+    borderTopLeftRadius: radius.sheet,
+    borderTopRightRadius: radius.sheet,
+    paddingHorizontal: space.m,
+    paddingTop: space.m + 2,
+    gap: space.l,
+  },
+  blockText: { marginTop: space.xl, gap: space.s },
+  blockTitle: { fontFamily: font.head, fontSize: 32, lineHeight: 38, letterSpacing: -0.9, color: color.inkOnBrand },
+  blockLead: { fontFamily: font.bodyMedium, fontSize: 16, lineHeight: 23, color: color.inkOnBrand, opacity: 0.78 },
+  wordmark: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: space.s },
+  wordText: { fontFamily: font.head, fontSize: 18, color: color.inkOnBrand, letterSpacing: -0.3 },
+  notices: { position: 'absolute', left: space.m, right: space.m, gap: space.s },
+  notice: {
+    flexDirection: 'row',
+    gap: space.m - 4,
+    alignItems: 'flex-start',
+    backgroundColor: color.raised,
+    borderRadius: radius.l,
+    borderWidth: 1,
+    borderColor: color.line,
+    padding: space.m - 2,
+    elevation: 8,
+  },
+  noticeTitle: { fontFamily: font.bodyBold, fontSize: 15, color: color.text },
 })

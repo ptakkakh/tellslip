@@ -1,6 +1,5 @@
 import '../global.css'
 
-import { DMMono_400Regular } from '@expo-google-fonts/dm-mono'
 import { Inter_400Regular, Inter_500Medium, Inter_600SemiBold, Inter_700Bold, useFonts } from '@expo-google-fonts/inter'
 import * as Notifications from 'expo-notifications'
 import { Stack, router } from 'expo-router'
@@ -11,6 +10,7 @@ import { useEffect } from 'react'
 import { AppProviders } from '@/features/core/data-access/app-providers'
 import { routeFor, setUpNotifications } from '@/tellslip/notify'
 import { color } from '@/tellslip/theme'
+import { Notices } from '@/tellslip/ui'
 
 void SplashScreen.preventAutoHideAsync()
 
@@ -20,7 +20,6 @@ export default function Layout() {
     Inter_500Medium,
     Inter_600SemiBold,
     Inter_700Bold,
-    DMMono_400Regular,
   })
   useEffect(() => {
     if (loaded) void SplashScreen.hideAsync()
@@ -44,6 +43,7 @@ export default function Layout() {
   return (
     <AppProviders>
       <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: color.bg }, animation: 'slide_from_right' }} />
+      <Notices />
     </AppProviders>
   )
 }

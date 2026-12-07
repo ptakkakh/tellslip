@@ -5,7 +5,7 @@ export const color = {
   raised: '#1C2128',
   line: '#262C35',
   brand: '#FF8A4C',
-  /** The status belt under the orange block. */
+  /** A pressed main button. */
   brandDeep: '#E8733A',
   inkOnBrand: '#1A0D05',
   armed: '#FFC53D',
@@ -22,7 +22,8 @@ export const font = {
   body: 'Inter_400Regular',
   bodyMedium: 'Inter_500Medium',
   bodyBold: 'Inter_600SemiBold',
-  mono: 'DMMono_400Regular',
+  /** Addresses and hashes: Inter's medium, shortened; no second face. */
+  mono: 'Inter_500Medium',
 } as const
 
 export const space = { xs: 4, s: 8, m: 16, l: 24, xl: 32 } as const

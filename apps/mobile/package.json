@@ -34,7 +34,6 @@
   "main": "./index.js",
   "version": "0.1.0",
   "dependencies": {
-    "@expo-google-fonts/dm-mono": "^0.4.2",
     "@expo-google-fonts/inter": "^0.4.2",
     "@expo/metro-runtime": "~58.0.15",
     "@expo/vector-icons": "^15.0.2",

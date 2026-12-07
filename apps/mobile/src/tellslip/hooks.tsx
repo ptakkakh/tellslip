@@ -8,9 +8,9 @@ import { TOKEN_2022_PROGRAM, TOKEN_PROGRAM } from '@tellslip/sdk'
 import { useMobileWallet } from '@wallet-ui/react-native-kit'
 import { useFocusEffect } from 'expo-router'
 import { useCallback, useState } from 'react'
-import { Alert } from 'react-native'
 
 import { guardsOf, revokeAll } from './guards'
+import { friendly, showNotice } from './notice'
 import { haptic } from './notify'
 import { ownerOf, sessionKey } from './practice'
 import { type Cluster, rpcFor } from './rpc'
@@ -82,16 +82,17 @@ export function useRevoke() {
       const all = await guardsOf(rpcFor(CLUSTER), o.signer.address)
       const gs = only ? all.filter((g) => g.address === only) : all
       if (!gs.length) {
-        Alert.alert('Nothing to revoke', 'You have no armed guard.')
+        showNotice({ title: 'Nothing to revoke', body: 'You have no armed guard.', tone: 'info' })
         return false
       }
       await o.send([await revokeAll(o.signer, gs)])
       await qc.invalidateQueries({ queryKey: ['guards'] })
       await qc.invalidateQueries({ queryKey: ['bags'] })
+      showNotice({ title: gs.length === 1 ? 'Guard revoked' : 'Guards revoked', body: 'The approval is gone from your wallet.', tone: 'safe' })
       return true
     } catch (e) {
       void haptic.refused()
-      Alert.alert('Revoke did not go through', e instanceof Error ? e.message : String(e))
+      showNotice({ title: 'Revoke did not go through', body: friendly(e), tone: 'error' })
       return false
     } finally {
       setBusy(false)

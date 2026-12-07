@@ -19,12 +19,21 @@ Nothing released yet. The first beta, 0.1.0, is planned for 11 December 2026.
   of the receipt before it asks about notifications, and says what happens when
   you make the insiders sell.
 - The receipt links to the sale on Solana Explorer.
-- A new look: a near-black screen with one orange accent, Inter for text and
-  DM Mono for addresses. The main screen opens with what is guarded now,
-  the wallets watched and when the guard ends, then your tokens with their
-  icons on a dark sheet; "Revoke all" sits in the action bar. The receipt is a printed slip
-  whose amount counts up. Buttons give under your finger, lists come in row by
-  row and loading rows show their shape.
+- A new look: a near-black screen with one orange accent and Inter
+  throughout. The main screen opens with what is guarded now, the wallets
+  watched and when the guard ends, then your tokens with their icons on a dark
+  sheet; "Revoke all" sits in the action bar. The welcome and each guard open
+  on the same orange block, and steps are numbered 01, 02, 03. The receipt is
+  a printed slip whose amount counts up. Buttons give under your finger, lists
+  come in row by row and loading rows show their shape.
+- Errors show as a short note at the top of the screen in plain words, such as
+  "The practice desk did not answer. Try again in a moment.", in place of the
+  system alert box. Revoking says when the approval is gone.
+- The practice desk is tried again for a few seconds while the hosted keeper
+  starts, and a lease that failed no longer counts against the day.
+- The Worker counts its per-minute limits with Cloudflare's rate limiter
+  instead of a KV write per request, which used up the free daily writes and
+  stopped the app reading the chain.
 - A screen with every receipt this phone has shown.
 - The practice desk runs on a hosted devnet keeper, so practice works without
   anything running on your computer.

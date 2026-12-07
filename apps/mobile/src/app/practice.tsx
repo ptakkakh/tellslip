@@ -4,11 +4,12 @@
 import { useMobileWallet } from '@wallet-ui/react-native-kit'
 import { router, useLocalSearchParams } from 'expo-router'
 import { useEffect, useRef, useState } from 'react'
-import { Alert, ScrollView, StyleSheet, View } from 'react-native'
+import { ScrollView, StyleSheet, View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { CLASS_INSIDER } from '@tellslip/sdk'
 
 import { TRUST, oneShotFact, short, units } from '@/tellslip/format'
+import { friendly, showNotice } from '@/tellslip/notice'
 import { answerPrimer, haptic, notifyArmed, notifyHolding, notifyReceipt, notifySelling, primerDue } from '@/tellslip/notify'
 import { guardsOf, revokeAll } from '@/tellslip/guards'
 import { type Lease, type Owner, type Phase, arm, dump, follow, lease, oneShot, ownerOf } from '@/tellslip/practice'
@@ -16,7 +17,7 @@ import { rpcFor } from '@/tellslip/rpc'
 import { saveReceipt } from '@/tellslip/storage'
 import type { SignTransactions } from '@/tellslip/send'
 import { color, font, space } from '@/tellslip/theme'
-import { Amount, Body, Button, Card, ClusterBadge, Divider, Heading, Icon, IconButton, Mark, Meter, Mono, Muted, Row, Small, State, Steps, Strong, Title } from '@/tellslip/ui'
+import { Amount, Body, Button, Card, ClusterBadge, Divider, Heading, Icon, IconButton, Mark, Meter, Mono, Muted, Numbered, Row, Small, State, Steps, Strong, Title } from '@/tellslip/ui'
 
 type Step = 'intro' | 'sheet' | 'consent' | 'primer' | 'armed' | 'holding' | 'tripped' | 'selling'
 const STEP_AT: Record<Step, number> = { intro: 1, sheet: 2, consent: 3, primer: 3, armed: 4, holding: 4, tripped: 4, selling: 4 }
@@ -39,7 +40,7 @@ export default function Practice() {
       await f()
     } catch (e) {
       void haptic.refused()
-      Alert.alert('That did not work', e instanceof Error ? e.message : String(e))
+      showNotice({ title: 'That did not work', body: friendly(e), tone: 'error' })
     } finally {
       setBusy(false)
     }
@@ -90,12 +91,14 @@ export default function Practice() {
           <>
             <Heading>Practice guard</Heading>
             <Body>You get a practice coin on devnet. You arm a guard on it, then make its insiders sell and watch the guard get you out.</Body>
-            <Card>
-              <Row label="1. Coin" value="100,000 PRAC in a real devnet pool" />
-              <Row label="2. Sheet" value="Who the guard would watch" />
-              <Row label="3. Arm" value="What your wallet will show, then arm" />
-              <Row label="4. Dump" value="The insiders sell, the guard sells first" />
-            </Card>
+            <Numbered
+              items={[
+                { title: 'A coin', text: '100,000 PRAC in a real devnet pool' },
+                { title: 'The sheet', text: 'Who the guard would watch' },
+                { title: 'Arm', text: 'What your wallet will show, then arm' },
+                { title: 'The dump', text: 'The insiders sell, the guard sells first' },
+              ]}
+            />
             <Muted>
               {connected
                 ? `The coin goes to your wallet ${short(connected)}, and your wallet signs the guard.`
@@ -183,20 +186,18 @@ export default function Practice() {
                   : 'The keeper is selling your armed amount now, at no less than the floor.'}
             </Body>
             {step === 'armed' && (
-              <Card>
+              <View>
                 <Strong>When you tap the button</Strong>
-                {[
-                  'The two insiders sell 90% of their coins into the pool.',
-                  'The program sees their balance fall past 25% and waits out a short hold.',
-                  `The keeper sells your ${amount} PRAC at no less than the floor and you get the receipt.`,
-                ].map((t, i) => (
-                  <View key={t} style={st.item}>
-                    <Small style={st.num}>{String(i + 1)}</Small>
-                    <Body style={{ flex: 1 }}>{t}</Body>
-                  </View>
-                ))}
-              </Card>
+                <Numbered
+                  items={[
+                    { text: 'The two insiders sell 90% of their coins into the pool.' },
+                    { text: 'The program sees their balance fall past 25% and waits out a short hold.' },
+                    { text: `The keeper sells your ${amount} PRAC at no less than the floor and you get the receipt.` },
+                  ]}
+                />
+              </View>
             )}
+            {step === 'armed' || step === 'holding' ? <Button label="Revoke all" kind="dangerText" onPress={revoke} /> : null}
           </>
         )}
       </ScrollView>
@@ -298,7 +299,6 @@ export default function Practice() {
           }
         />
       )}
-      <Button label="Revoke all" kind="danger" onPress={revoke} />
     </SafeAreaView>
   )
 }
@@ -312,7 +312,6 @@ const st = StyleSheet.create({
   col: { gap: space.s },
   item: { flexDirection: 'row', gap: space.s, alignItems: 'flex-start' },
   note: { flexDirection: 'row', alignItems: 'center', gap: space.s },
-  num: { width: 18, paddingTop: 2, fontFamily: font.bodyBold, color: color.brand },
   wallet: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingVertical: space.s + 2 },
   colHead: { fontFamily: font.bodyBold, color: color.text2 },
   trust: { fontFamily: font.bodyBold },

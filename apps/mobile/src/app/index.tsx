@@ -1,6 +1,6 @@
 // The one main screen: what is guarded on devnet (the beta runs there for
-// now) in the orange block, its state on the belt under it, then your tokens,
-// the receipts, and "Revoke all" always in reach.
+// now) in the orange block with plain facts under it, then your tokens, the
+// receipts, and "Revoke all" always in reach on the action bar.
 import type { Address } from '@solana/kit'
 import { STATUS_TRIPPED } from '@tellslip/sdk'
 import { Redirect, router, useFocusEffect } from 'expo-router'
@@ -13,24 +13,25 @@ import { short, units, when } from '@/tellslip/format'
 import { useBags, useGuards, useOwner, useRefreshOnFocus, useRevoke } from '@/tellslip/hooks'
 import { practiceMints, practiceQuotes } from '@/tellslip/practice'
 import { receipts, welcomed } from '@/tellslip/storage'
-import { color, font, radius, space } from '@/tellslip/theme'
+import { color, space } from '@/tellslip/theme'
 import { blockState, headline } from '@/tellslip/watch'
 import {
   ActionBar,
-  Body,
+  Block,
   Button,
   Card,
   ClusterBadge,
   Enter,
   IconButton,
   ListRow,
-  Mark,
   Press,
   Section,
+  Sheet,
   SkeletonRow,
   Small,
   Strong,
   TokenIcon,
+  Wordmark,
 } from '@/tellslip/ui'
 
 const symbolOf = (mint: Address) => (practiceMints().includes(mint) ? 'PRAC' : practiceQuotes().includes(mint) ? 'practice SOL' : short(mint))
@@ -79,29 +80,22 @@ export default function Bags() {
           />
         }
       >
-        <View style={[st.block, state.selling && st.blockSelling]}>
-          <View style={st.bar}>
-            <Mark bare size={26} />
-            <Strong style={st.word}>Tellslip</Strong>
-            <ClusterBadge label="Devnet" ink={color.inkOnBrand} />
-            <IconButton name="settings" label="Settings" tint={color.inkOnBrand} outlined onPress={() => router.push('/settings')} />
-          </View>
-          <Small style={st.label}>{state.label}</Small>
-          <View style={st.amountLine}>
-            <Body style={st.amount}>{head.amount}</Body>
-            <Strong style={st.unit}>{head.unit}</Strong>
-          </View>
-          <View accessibilityLiveRegion="polite" style={st.facts}>
-            {state.facts.map((f, i) => (
-              <View key={f} style={st.fact}>
-                {i > 0 ? <View style={st.factRule} /> : null}
-                <Small style={st.factText}>{f}</Small>
-              </View>
-            ))}
-          </View>
-        </View>
+        <Block
+          selling={state.selling}
+          bar={
+            <>
+              <Wordmark />
+              <ClusterBadge label="Devnet" ink={color.inkOnBrand} />
+              <IconButton name="settings" label="Settings" tint={color.inkOnBrand} outlined onPress={() => router.push('/settings')} />
+            </>
+          }
+          label={state.label}
+          amount={head.amount}
+          unit={head.unit}
+          facts={state.facts}
+        />
 
-        <View style={[st.sheet, { paddingBottom: space.l + insets.bottom }]}>
+        <Sheet bottom={insets.bottom}>
           <ActionBar
             actions={[
               { icon: 'science', label: 'Practice', onPress: () => router.push('/practice') },
@@ -195,9 +189,8 @@ export default function Bags() {
           )}
 
           <ListRow icon="help-outline" title="How Tellslip works" detail="The trigger, the floor, what it can never do" onPress={() => router.push('/how')} />
-        </View>
+        </Sheet>
       </ScrollView>
-
     </SafeAreaView>
   )
 }
@@ -206,29 +199,6 @@ const st = StyleSheet.create({
   screen: { flex: 1, backgroundColor: color.brand },
   scroll: { backgroundColor: color.brand },
   content: { flexGrow: 1 },
-  block: { paddingHorizontal: space.m, paddingBottom: space.xl + space.s },
-  bar: { flexDirection: 'row', alignItems: 'center', gap: space.s, paddingVertical: space.xs },
-  word: { flex: 1, marginLeft: 2, fontFamily: font.head, fontSize: 18, color: color.inkOnBrand, letterSpacing: -0.3 },
-  label: { marginTop: space.l, color: color.inkOnBrand, opacity: 0.7, fontFamily: font.bodyBold },
-  amountLine: { flexDirection: 'row', alignItems: 'baseline', gap: space.s, flexWrap: 'wrap' },
-  amount: { fontFamily: font.amount, fontSize: 44, lineHeight: 52, color: color.inkOnBrand, letterSpacing: -1.4, fontVariant: ['tabular-nums'] },
-  unit: { fontSize: 18, color: color.inkOnBrand },
-  blockSelling: { backgroundColor: color.tripped },
-  facts: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', marginTop: space.xs },
-  fact: { flexDirection: 'row', alignItems: 'center' },
-  factRule: { width: 1, height: 12, backgroundColor: color.inkOnBrand, opacity: 0.35, marginHorizontal: space.s + 2 },
-  factText: { color: color.inkOnBrand, fontFamily: font.bodyMedium, fontSize: 14 },
-  sheet: {
-    flex: 1,
-    marginTop: -space.l,
-    backgroundColor: color.bg,
-    borderTopLeftRadius: radius.sheet,
-    borderTopRightRadius: radius.sheet,
-    paddingHorizontal: space.m,
-    paddingTop: space.m + 2,
-    paddingBottom: space.l,
-    gap: space.l,
-  },
   token: { flexDirection: 'row', alignItems: 'center', gap: space.m - 4, paddingVertical: space.m - 4, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: color.line },
   tokenPressed: { opacity: 0.7 },
   right: { alignItems: 'flex-end', gap: 2, maxWidth: '48%' },

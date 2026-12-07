@@ -97,7 +97,7 @@ export default function Receipt() {
       </ScrollView>
       <View style={st.actions}>
         <Button label="Done" onPress={() => router.replace('/')} />
-        <Button label="Revoke all" kind="danger" busy={busy} onPress={() => void revoke()} />
+        <Button label="Revoke all" kind="dangerText" busy={busy} onPress={() => void revoke()} />
       </View>
     </SafeAreaView>
   )

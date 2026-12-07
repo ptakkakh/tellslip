@@ -16,8 +16,15 @@ state first, one decision per screen, nothing decorative.
   joined action bar (practice, wallet, receipts, "Revoke all"), the tokens and
   the receipts. No tab bar, no floating action button, no greeting, no
   portfolio value.
+- The welcome and each guard open on the same orange block: the welcome with
+  the promise in big ink type, a guard with its amount and facts (red while it
+  sells). Other screens are dark with a back button and a title.
 - "Revoke all" is visible on the main screen (in the action bar, in red), on
   every receipt and in the notification of an armed guard.
+- Errors and confirmations are notices that drop in at the top of the screen,
+  clear of the buttons, and leave by themselves: an icon in the state's colour,
+  a short title, one sentence the reader can act on. Never the system alert
+  box, a stack trace or "something went wrong".
 - Tokens show their own icon: the logo when there is one, the practice coin's
   target and SOL's mark for practice, else a disc coloured by the mint. Never
   letters on a grey tile. A row names the token and its symbol; the mint stays
@@ -38,7 +45,7 @@ Tokens are named after state, never `primary` or `accent`.
 | `--raised` | `#1C2128` | Pressed cards, tiles, quiet buttons, skeletons |
 | `--line` | `#262C35` | Hairlines, leaders, empty meters |
 | `--brand` | `#FF8A4C` | The header block, the icon tile, the one main button on a screen |
-| `--brand-deep` | `#E8733A` | The state belt on the block, a pressed main button |
+| `--brand-deep` | `#E8733A` | A pressed main button |
 | `--ink-on-brand` | `#1A0D05` | Glyph and text on orange |
 | `--armed` | `#FFC53D` | Only the "armed" state and warnings |
 | `--safe` | `#2EE6A8` | Only "you are out" |
@@ -57,10 +64,13 @@ Tokens are named after state, never `primary` or `accent`.
 | Face | Role |
 |---|---|
 | Inter | Headlines, amounts (700, tabular figures) and all interface text (400, 500, 600) |
-| DM Mono | Only addresses, mints and transaction hashes |
+| Inter 500 | Addresses, mints and transaction hashes, shortened to `35X9...qFNJ` |
 
-- Sentence case. No tracked-out capitals above headings, no `01 ·` numbering
-  except for real steps (install, guard, watch).
+- One face. A second, monospaced face for addresses read as a terminal; a
+  shortened address in Inter reads as a wallet does.
+- Sentence case. No tracked-out capitals above headings. Real steps (arm,
+  watch, out; the practice) are numbered `01`, `02`, `03` in orange beside
+  each step, with a hairline between them; no filled number squares.
 - Large amounts tighten to about `-0.03em`; body text untracked.
 - No slashed zeros in amounts: they read as a terminal, not a wallet.
 
@@ -74,7 +84,8 @@ Tokens are named after state, never `primary` or `accent`.
   no grid of identical cards, no pill above a title, no pill-shaped buttons,
   no pulsing dots: a state is a word in its colour.
 - Buttons are rectangles with a 10 dp corner. One main (orange) button per
-  screen; "Revoke all" is an outlined red rectangle.
+  screen. "Revoke all" and "Revoke this guard" are red words in the content,
+  under the last thing they act on, never a box pinned to the bottom.
 - The receipt motif (a printed slip with torn edges and dotted leaders) is
   only for receipts of a sale, never for other cards.
 - No status sentence in a tinted box ("1 guard armed, watching 6 wallets" on
@@ -90,10 +101,10 @@ Tokens are named after state, never `primary` or `accent`.
 
 | Screen | What it holds |
 |---|---|
-| Welcome | Shown once: the three real steps (arm, watch, out), the trust sentence, "Try a practice guard", "Connect wallet" |
-| Your bags | The one main screen: the orange block with what is guarded and the state belt, the action bar (practice, wallet, receipts), the tokens with their state, the last receipts, "Revoke all" fixed at the bottom |
-| Guard | One armed guard: amount, each rule of the trigger with a meter, the watched wallets, the limits, "Revoke this guard" |
-| Practice | Four real steps with a progress bar: coin, sheet, consent, the dump and the sale |
+| Welcome | Shown once: the promise on the orange block, the three real steps (arm, watch, out) on the sheet, the trust sentence, "Try a practice guard", "Connect wallet" |
+| Your bags | The one main screen: the orange block with what is guarded and its facts, the action bar (practice, wallet, receipts, "Revoke all"), the tokens with their state, the last receipts |
+| Guard | One armed guard: the amount and its facts on the block, each rule of the trigger with a meter, the watched wallets, the limits, "Revoke this guard" |
+| Practice | Four real steps with a progress bar: coin, sheet, consent, the dump and the sale; "Revoke all" while a guard is armed |
 | Receipt | A printed slip: "You are out", what it paid, what holding would give now, the time measured on chain |
 | Receipts | Every receipt this phone has shown, newest first |
 | Settings, How it works | The wallet, the cluster, notifications, the program; the rules in plain words |

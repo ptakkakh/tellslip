@@ -1,19 +1,21 @@
-// One armed guard: what it holds, who it watches and how close each rule of
-// the trigger is, read from chain every few seconds. The program decides; this
-// screen only shows it.
+// One armed guard: what it holds on the orange block (red while it sells), who
+// it watches and how close each rule of the trigger is, read from chain every
+// few seconds. The program decides; this screen only shows it.
 import { useQuery } from '@tanstack/react-query'
 import { CLASS_INSIDER, EARLY_EXITS_NEEDED, EARLY_FALL_BPS, INSIDER_FALL_BPS, STATUS_TRIPPED } from '@tellslip/sdk'
-import { router, useLocalSearchParams } from 'expo-router'
+import { router, useFocusEffect, useLocalSearchParams } from 'expo-router'
+import { setStatusBarStyle } from 'expo-status-bar'
+import { useCallback } from 'react'
 import { Linking, ScrollView, StyleSheet, View } from 'react-native'
-import { SafeAreaView } from 'react-native-safe-area-context'
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
 
 import { explorerAddress, pctChange, short, units } from '@/tellslip/format'
 import { CLUSTER, useGuards, useOwner, useRevoke } from '@/tellslip/hooks'
 import { practiceMints } from '@/tellslip/practice'
 import { rpcFor } from '@/tellslip/rpc'
-import { color, space } from '@/tellslip/theme'
+import { color, font, space } from '@/tellslip/theme'
 import { daysLeft, progress, ruleLines, watchedNow } from '@/tellslip/watch'
-import { Amount, Body, Button, Card, Divider, IconButton, Meter, Mono, Muted, Row, Section, Small, State, Strong, Title } from '@/tellslip/ui'
+import { Block, Body, Button, ClusterBadge, Divider, IconButton, Meter, Mono, Muted, Row, Section, Sheet, Small, Strong, Title } from '@/tellslip/ui'
 
 export default function GuardScreen() {
   const { address: a } = useLocalSearchParams<{ address: string }>()
@@ -28,6 +30,15 @@ export default function GuardScreen() {
     refetchInterval: 5_000,
   })
   const { revoke, busy } = useRevoke()
+  const insets = useSafeAreaInsets()
+  // Dark icons while the orange block is under them.
+  useFocusEffect(
+    useCallback(() => {
+      if (!g) return
+      setStatusBarStyle('dark')
+      return () => setStatusBarStyle('light')
+    }, [g]),
+  )
 
   const back = () => (router.canGoBack() ? router.back() : router.replace('/'))
   const bar = (
@@ -57,17 +68,25 @@ export default function GuardScreen() {
   const shares = p.insiders > 0 ? share : share.slice(1)
 
   return (
-    <SafeAreaView style={st.screen} edges={['top', 'bottom']}>
-      {bar}
-      <ScrollView contentContainerStyle={st.body}>
-        <View style={{ gap: space.xs }}>
-          <State label={selling ? 'Selling now' : 'Armed'} tone={selling ? 'tripped' : 'armed'} />
-          <Amount>{`${units(g.amount, 6, 0)} ${symbol}`}</Amount>
-          <Muted>{selling ? 'The keeper is selling it, at no less than the floor.' : `Watching ${g.watched.length} wallets. Ends in ${days} days unless you revoke it first.`}</Muted>
-        </View>
-
-        <Card>
-          <Strong>What sets it off</Strong>
+    <SafeAreaView style={[st.screen, { backgroundColor: selling ? color.tripped : color.brand }]} edges={['top']}>
+      <ScrollView style={{ backgroundColor: selling ? color.tripped : color.brand }} contentContainerStyle={{ flexGrow: 1 }}>
+        <Block
+          selling={selling}
+          bar={
+            <>
+              <IconButton name="arrow-back" label="Back" tint={color.inkOnBrand} onPress={back} />
+              <Strong style={st.barTitle}>Guard</Strong>
+              <ClusterBadge label="Devnet" ink={color.inkOnBrand} />
+            </>
+          }
+          label={selling ? 'Selling now' : 'Armed'}
+          amount={units(g.amount, 6, 0)}
+          unit={symbol}
+          facts={selling ? ['The keeper is selling it, at no less than the floor'] : [`${g.watched.length} wallets watched`, `ends in ${days} days`]}
+        />
+        <Sheet bottom={insets.bottom}>
+        <View>
+          <Section title="What sets it off" />
           <Small>Any one of these, held for a short while, lets the program sell.</Small>
           {lines.map((l, i) => (
             <View key={l.label} style={{ gap: space.xs, paddingTop: space.s }}>
@@ -78,7 +97,7 @@ export default function GuardScreen() {
               <Meter value={shares[i] ?? 0} tone={l.near ? 'armed' : 'quiet'} />
             </View>
           ))}
-        </Card>
+        </View>
 
         <View>
           <Section title={`Watched wallets (${g.watched.length})`} />
@@ -107,22 +126,22 @@ export default function GuardScreen() {
           <Row label="Ends" value={`In ${days} days`} />
         </View>
 
-        <Button label="View on Solana Explorer" kind="plain" icon="open-in-new" onPress={() => void Linking.openURL(explorerAddress(a!, CLUSTER))} />
+        <View style={{ gap: space.xs }}>
+          <Button label="View on Solana Explorer" kind="plain" icon="open-in-new" onPress={() => void Linking.openURL(explorerAddress(a!, CLUSTER))} />
+          <Button
+            label="Revoke this guard"
+            kind="dangerText"
+            busy={busy}
+            disabled={selling}
+            onPress={() =>
+              void revoke(entry!.address).then((ok) => {
+                if (ok) back()
+              })
+            }
+          />
+        </View>
+        </Sheet>
       </ScrollView>
-      <View style={st.foot}>
-        <Button
-          label="Revoke this guard"
-          kind="danger"
-          icon="block"
-          busy={busy}
-          disabled={selling}
-          onPress={() =>
-            void revoke(entry!.address).then((ok) => {
-              if (ok) back()
-            })
-          }
-        />
-      </View>
     </SafeAreaView>
   )
 }
@@ -134,5 +153,5 @@ const st = StyleSheet.create({
   rule: { flexShrink: 1, textAlign: 'right' },
   between: { flexDirection: 'row', justifyContent: 'space-between', gap: space.m },
   wallet: { flexDirection: 'row', alignItems: 'center', gap: space.m, paddingVertical: space.s + 2 },
-  foot: { paddingHorizontal: space.m, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: color.line },
+  barTitle: { flex: 1, fontFamily: font.head, fontSize: 18, color: color.inkOnBrand },
 })
