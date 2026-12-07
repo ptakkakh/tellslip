@@ -103,7 +103,14 @@ export async function lease(owner: Address): Promise<Lease> {
   const l = await worker<Lease>('/v1/practice/lease', { body: { owner } })
   const known = practiceMints()
   if (!known.includes(l.mint)) storage.set('practice-mints', JSON.stringify([...known, l.mint]))
+  const quotes = practiceQuotes()
+  if (!quotes.includes(l.quoteMint)) storage.set('practice-quotes', JSON.stringify([...quotes, l.quoteMint]))
   return l
+}
+
+/** The practice quote mints this phone has been paid in: "practice SOL". */
+export function practiceQuotes(): string[] {
+  return JSON.parse(storage.getString('practice-quotes') ?? '[]') as string[]
 }
 
 /** Practice coins this phone has been lent, so the bags list can tell them apart. */

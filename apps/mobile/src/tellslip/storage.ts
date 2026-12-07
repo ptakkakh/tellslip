@@ -16,3 +16,27 @@ export function installId(): string {
   }
   return id
 }
+
+/** A receipt as the history keeps it: amounts as decimal strings, time in ms. */
+export type SavedReceipt = {
+  at: number
+  amount: string
+  proceeds: string
+  ifHeld: string
+  sale: string
+  seconds: string
+  cluster: string
+}
+
+/** The receipts this phone has shown, newest first, the last 50. */
+export function receipts(): SavedReceipt[] {
+  return JSON.parse(storage.getString('receipts') ?? '[]') as SavedReceipt[]
+}
+
+export function saveReceipt(r: SavedReceipt): void {
+  storage.set('receipts', JSON.stringify([r, ...receipts().filter((x) => x.sale !== r.sale || !r.sale)].slice(0, 50)))
+}
+
+/** The welcome shows once, on the first start. */
+export const welcomed = () => storage.getBoolean('welcomed') === true
+export const setWelcomed = () => storage.set('welcomed', true)

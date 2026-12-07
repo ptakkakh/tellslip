@@ -6,6 +6,22 @@ What changed in each version, newest first, in words for testers.
 
 Nothing released yet. The first beta, 0.1.0, is planned for 11 December 2026.
 
+- A welcome on the first start: what a guard does in three steps, the trust
+  sentence, and a way straight into practice or to connect a wallet.
+- The bags list shows a line for what is armed, each guard with its days left,
+  practice SOL paid out by a guard, and the receipts you have had.
+- A screen for each guard: every watched wallet with its balance against the
+  baseline, and how close each rule of the trigger is, read from chain every few
+  seconds. "Revoke this guard" closes just that one.
+- Settings: the wallet and the practice key on this phone, the cluster,
+  notifications, the program on Solana Explorer, and how Tellslip works.
+- The practice has a progress bar, the watched wallets on its sheet, a preview
+  of the receipt before it asks about notifications, and says what happens when
+  you make the insiders sell.
+- The receipt links to the sale on Solana Explorer.
+- The practice desk runs on a hosted devnet keeper, so practice works without
+  anything running on your computer.
+
 - Practice with your own wallet: when a wallet set to devnet is connected, the
   practice coin goes to it, the wallet signs the arm and "Revoke all", and the
   proceeds land in it.

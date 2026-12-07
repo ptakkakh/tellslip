@@ -1,14 +1,18 @@
-# Arm a practice guard, then revoke it: the screen returns to the start and
-# the session key holds no guard.
+# Arm a practice guard, open it from the bags list, then revoke it there: the
+# list says nothing is armed and the session key holds no guard.
 appId: app.tellslip
 name: revoke
 ---
 - launchApp:
     clearState: true
 - extendedWaitUntil:
-    visible: Your bags
+    visible: Look around first
     timeout: 30000
-- tapOn: Practice guard
+- tapOn: Look around first
+- extendedWaitUntil:
+    visible: Nothing armed
+    timeout: 30000
+- tapOn: Start practice
 - tapOn: Get a practice coin
 - extendedWaitUntil:
     visible: Who we would watch
@@ -26,8 +30,18 @@ name: revoke
 - extendedWaitUntil:
     visible: Make the insiders sell
     timeout: 30000
-- tapOn: Revoke all
+- tapOn: Close
 - extendedWaitUntil:
-    visible: Get a practice coin
+    visible: "1 guard armed, watching .* wallets"
+    timeout: 30000
+- tapOn: Guard on PRAC
+- extendedWaitUntil:
+    visible: What sets it off
+    timeout: 30000
+- assertVisible: "Down 0% of the 25% that sets it off"
+- takeScreenshot: guard
+- tapOn: Revoke this guard
+- extendedWaitUntil:
+    visible: Nothing armed
     timeout: 60000
-- assertNotVisible: Make the insiders sell
+- assertNotVisible: Guards

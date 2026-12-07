@@ -23,7 +23,7 @@ vi.mock('@tellslip/sdk', async (orig) => ({
   readPool: mocks.readPool,
 }))
 
-import { POLL_MS, SLOT_MS, arm, dump, follow, holdLeft, lease, oneShot, ownerOf, practiceMints, sendAs, sessionKey, type Lease } from '../src/tellslip/practice'
+import { POLL_MS, SLOT_MS, arm, dump, follow, holdLeft, lease, oneShot, ownerOf, practiceMints, practiceQuotes, sendAs, sessionKey, type Lease } from '../src/tellslip/practice'
 import { storage } from '../src/tellslip/storage'
 
 const addr = async () => (await generateKeyPairSigner()).address
@@ -101,15 +101,20 @@ describe('sessionKey', () => {
 describe('the Worker calls', () => {
   it('leases a coin for the owner and remembers each practice mint once', async () => {
     expect(practiceMints()).toEqual([])
-    mocks.worker.mockResolvedValue({ mint: 'm' })
-    expect(await lease('owner' as Address)).toEqual({ mint: 'm' })
+    expect(practiceQuotes()).toEqual([])
+    mocks.worker.mockResolvedValue({ mint: 'm', quoteMint: 'q' })
+    expect(await lease('owner' as Address)).toEqual({ mint: 'm', quoteMint: 'q' })
     expect(mocks.worker).toHaveBeenCalledWith('/v1/practice/lease', { body: { owner: 'owner' } })
     expect(practiceMints()).toEqual(['m'])
     await lease('owner' as Address)
-    mocks.worker.mockResolvedValue({ mint: 'n' })
+    mocks.worker.mockResolvedValue({ mint: 'n', quoteMint: 'q' })
     await lease('owner' as Address)
     expect(practiceMints()).toEqual(['m', 'n'])
     expect(JSON.parse(storage.getString('practice-mints')!)).toEqual(['m', 'n'])
+    expect(practiceQuotes()).toEqual(['q'])
+    mocks.worker.mockResolvedValue({ mint: 'n', quoteMint: 'r' })
+    await lease('owner' as Address)
+    expect(JSON.parse(storage.getString('practice-quotes')!)).toEqual(['q', 'r'])
   })
 
   it('asks for the first part of the dump by default, and the rest when told', async () => {

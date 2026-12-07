@@ -8,7 +8,8 @@ do. Everything below runs on Solana devnet; mainnet comes after the beta.
 1. Install the APK from [GitHub Releases](https://github.com/ptakkakh/tellslip/releases)
    on any Android phone or emulator (API 34 or later). No wallet is needed; a
    wallet set to devnet is optional and then signs the guard itself.
-2. Tap "Practice guard", "Get a practice coin", "Next", "Arm".
+2. On the welcome screen tap "Try a practice guard", then "Get a practice coin",
+   "Next", "Arm".
 3. Tap "Make the insiders sell". The practice coin's insiders sell, the program
    waits out its hold (10 slots on devnet, a few seconds), and the keeper sells
    your armed amount. The receipt shows what you got, what holding would have

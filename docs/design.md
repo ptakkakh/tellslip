@@ -61,6 +61,20 @@ Tokens are named after state, never `primary` or `accent`.
 - No one-sided coloured border on a panel, no icon in a circle above a heading,
   no grid of identical cards, no pill above a title.
 
+## Screens
+
+| Screen | What it holds |
+|---|---|
+| Welcome | Shown once: the three real steps (arm, watch, out), the trust sentence, "Try a practice guard", "Connect wallet" |
+| Your bags | The one main screen: the state line, armed guards, tokens with their switch, practice, receipts, "Revoke all" fixed at the bottom |
+| Guard | One armed guard: amount, each rule of the trigger with a meter, the watched wallets, the limits, "Revoke this guard" |
+| Practice | Four real steps with a progress bar: coin, sheet, consent, the dump and the sale |
+| Receipt | "You are out", what it paid, what holding would give now, the time measured on chain |
+| Settings, How it works | The wallet, the cluster, notifications, the program; the rules in plain words |
+
+Sub-screens have a back button and a title in the bar, no tab bar. The
+cluster shows as a badge while it is not mainnet.
+
 ## Motion
 
 One planned moment: the sale, from the countdown to the receipt. Everything

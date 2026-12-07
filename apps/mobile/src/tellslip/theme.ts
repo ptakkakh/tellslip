@@ -2,6 +2,7 @@
 export const color = {
   bg: '#2A1F15',
   surface: '#352819',
+  raised: '#41321F',
   line: '#4A3826',
   brand: '#FFB38A',
   inkOnBrand: '#2B1D10',
@@ -22,3 +23,5 @@ export const font = {
 } as const
 
 export const space = { xs: 4, s: 8, m: 16, l: 24, xl: 32 } as const
+
+export const radius = { s: 10, m: 14, l: 18 } as const

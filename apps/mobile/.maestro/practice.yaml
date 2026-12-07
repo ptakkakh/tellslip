@@ -8,15 +8,19 @@ name: practice
     clearState: true
     permissions:
       notifications: deny
+# The welcome shows once, on the first start.
 - extendedWaitUntil:
-    visible: Your bags
+    visible: Look around first
     timeout: 30000
-- tapOn: Practice guard
+- assertVisible: "Can sell only what you armed, only after the wallets you watch start dumping, paying only you."
+- takeScreenshot: welcome
+- tapOn: Try a practice guard
 - tapOn: Get a practice coin
 - extendedWaitUntil:
     visible: Who we would watch
     timeout: 60000
 - assertVisible: "If the insiders sold all they hold at once, the price would fall .*"
+- assertVisible: Insider
 - takeScreenshot: practice-sheet
 - tapOn: Next
 - assertVisible: What you will see in your wallet
@@ -32,6 +36,7 @@ name: practice
 - extendedWaitUntil:
     visible: Make the insiders sell
     timeout: 30000
+- assertVisible: When you tap the button
 - tapOn: Make the insiders sell
 - extendedWaitUntil:
     visible: You are out
@@ -40,4 +45,14 @@ name: practice
 - assertVisible: Kept
 - takeScreenshot: practice-receipt
 - tapOn: Done
-- assertVisible: Your bags
+# Home keeps the receipt and shows the proceeds as practice SOL.
+- extendedWaitUntil:
+    visible: Your bags
+    timeout: 30000
+- assertVisible: Nothing armed
+- extendedWaitUntil:
+    visible: Paid out by your practice guards
+    timeout: 30000
+- scrollUntilVisible:
+    element: Receipts
+- takeScreenshot: home-receipts

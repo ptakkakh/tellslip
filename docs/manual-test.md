@@ -23,7 +23,8 @@ step in the release pull request, or in `data/beta/` for testers.
 
 ## Practice
 
-1. Tap "Practice guard", then "Get a practice coin".
+1. On a fresh install the welcome shows the three steps and the trust sentence.
+   Tap "Try a practice guard", then "Get a practice coin".
 2. Expected: "Who we would watch" with three lines, each watched wallet with
    its source and time. Tap "Next".
 3. Tap "Arm". Expected: the "This is what your wallet will show" screen, then the
@@ -35,6 +36,16 @@ step in the release pull request, or in `data/beta/` for testers.
 5. Tap "Make the insiders sell". Expected: the hold counting down in the app and
    in the notification, then the "you are out" receipt with the price kept and
    the time measured on chain, and the receipt as a notification.
+
+## The guard screen
+
+1. Arm a practice guard, close the practice with the cross and tap the guard on
+   the bags list.
+2. Expected: the armed amount, "What sets it off" with each rule and how close
+   it is, every watched wallet with its class and its balance against the
+   baseline, the floor, where it pays and the days left.
+3. Tap "Revoke this guard" and approve. Expected: back on the list with
+   "Nothing armed".
 
 ## Lock screen
 

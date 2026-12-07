@@ -26,7 +26,8 @@ browser or file manager you opened it with.
 
 ## What to try
 
-1. **Practice.** Tap "Practice guard", then "Get a practice coin". The app
+1. **Practice.** On the first start, tap "Try a practice guard" (later, "Start
+   practice" on the bags list), then "Get a practice coin". The app
    borrows a practice coin and shows who it would watch. Tap "Next", read
    "What you will see in your wallet", then "Arm". When you are ready, tap
    "Make the insiders sell": the guard trips and sells your practice tokens.

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { oneShotFact, short, units } from '../src/tellslip/format'
+import { TRUST, explorerAddress, explorerTx, oneShotFact, pctChange, short, units, when } from '../src/tellslip/format'
 import { color } from '../src/tellslip/theme'
 
 describe('oneShotFact', () => {
@@ -41,5 +41,38 @@ describe('short', () => {
 describe('theme', () => {
   it('names colours after state, with the palette from docs/design.md', () => {
     expect(color).toMatchObject({ bg: '#2A1F15', brand: '#FFB38A', armed: '#FFB020', safe: '#2FD4A3', tripped: '#FF5C4D' })
+  })
+})
+
+describe('explorer links', () => {
+  it('names devnet and leaves mainnet bare', () => {
+    expect(explorerTx('abc', 'devnet')).toBe('https://explorer.solana.com/tx/abc?cluster=devnet')
+    expect(explorerTx('abc', 'mainnet')).toBe('https://explorer.solana.com/tx/abc')
+    expect(explorerAddress('xyz', 'devnet')).toBe('https://explorer.solana.com/address/xyz?cluster=devnet')
+    expect(explorerAddress('xyz', 'mainnet')).toBe('https://explorer.solana.com/address/xyz')
+  })
+})
+
+describe('when', () => {
+  it('writes the local day, month and time with leading zeros', () => {
+    expect(when(new Date(2026, 11, 7, 8, 5).getTime())).toBe('7 Dec, 08:05')
+    expect(when(new Date(2026, 0, 31, 23, 59).getTime())).toBe('31 Jan, 23:59')
+    const names = Array.from({ length: 12 }, (_, m) => when(new Date(2026, m, 1, 12, 0).getTime()).split(' ')[1])
+    expect(names).toEqual(['Jan,', 'Feb,', 'Mar,', 'Apr,', 'May,', 'Jun,', 'Jul,', 'Aug,', 'Sep,', 'Oct,', 'Nov,', 'Dec,'])
+  })
+})
+
+describe('pctChange', () => {
+  it('signs the change and keeps one decimal only when needed', () => {
+    expect(pctChange(-2500n)).toBe('-25%')
+    expect(pctChange(350n)).toBe('+3.5%')
+    expect(pctChange(0n)).toBe('0%')
+    expect(pctChange(-1234n)).toBe('-12.3%')
+  })
+})
+
+describe('TRUST', () => {
+  it('is the trust sentence word for word', () => {
+    expect(TRUST).toBe('Can sell only what you armed, only after the wallets you watch start dumping, paying only you.')
   })
 })

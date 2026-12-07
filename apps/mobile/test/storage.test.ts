@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
-import { installId, storage } from '../src/tellslip/storage'
+import { installId, receipts, saveReceipt, setWelcomed, storage, welcomed } from '../src/tellslip/storage'
 
 const filled = (byte: number) => vi.spyOn(crypto, 'getRandomValues').mockImplementation(((b: Uint8Array) => b.fill(byte)) as typeof crypto.getRandomValues)
 
@@ -28,5 +28,43 @@ describe('installId', () => {
   it('returns a stored id as it is', () => {
     storage.set('install-id', 'kept')
     expect(installId()).toBe('kept')
+  })
+})
+
+describe('receipts', () => {
+  const r = (sale: string, at = 1) => ({ at, amount: '1', proceeds: '2', ifHeld: '1', sale, seconds: '3', cluster: 'devnet' })
+
+  it('starts empty and keeps the newest first', () => {
+    expect(receipts()).toEqual([])
+    saveReceipt(r('a', 1))
+    saveReceipt(r('b', 2))
+    expect(receipts().map((x) => x.sale)).toEqual(['b', 'a'])
+  })
+
+  it('keeps one entry per sale', () => {
+    saveReceipt(r('a', 1))
+    saveReceipt(r('a', 2))
+    expect(receipts()).toEqual([r('a', 2)])
+  })
+
+  it('keeps receipts without a sale signature apart', () => {
+    saveReceipt(r('', 1))
+    saveReceipt(r('', 2))
+    expect(receipts()).toHaveLength(2)
+  })
+
+  it('keeps the last 50', () => {
+    for (let i = 0; i < 52; i++) saveReceipt(r(`s${i}`, i))
+    expect(receipts()).toHaveLength(50)
+    expect(receipts()[0].sale).toBe('s51')
+    expect(receipts()[49].sale).toBe('s2')
+  })
+})
+
+describe('welcome', () => {
+  it('shows until it is marked seen', () => {
+    expect(welcomed()).toBe(false)
+    setWelcomed()
+    expect(welcomed()).toBe(true)
   })
 })

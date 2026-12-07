@@ -6,8 +6,9 @@ name: wallet
 ---
 - launchApp:
     clearState: true
+# Connect from the welcome, which shows once, on the first start.
 - extendedWaitUntil:
-    visible: Connect wallet
+    visible: Look around first
     timeout: 30000
 - tapOn: Connect wallet
 - extendedWaitUntil:
@@ -18,11 +19,11 @@ name: wallet
     text: AUTHORIZE
     retryTapIfNoChange: true
 - extendedWaitUntil:
-    visible: "Reading your tokens…|No tokens in this wallet.|Practice coin, not guarded"
+    visible: Tokens in your wallet
     timeout: 30000
 
 # Arm, signed by the wallet, then the sale.
-- tapOn: Practice guard
+- tapOn: Start practice
 - assertVisible: "The coin goes to your wallet .*, and your wallet signs the guard."
 - tapOn: Get a practice coin
 - extendedWaitUntil:
@@ -56,11 +57,11 @@ name: wallet
 - tapOn: Done
 # The coin was sold; the proceeds, in the practice quote, are in the wallet.
 - extendedWaitUntil:
-    visible: Guards on other coins open with mainnet
+    visible: Paid out by your practice guards
     timeout: 30000
 
 # A second guard, revoked: the wallet signs "Revoke all".
-- tapOn: Practice guard
+- tapOn: Start practice
 - tapOn: Get a practice coin
 - extendedWaitUntil:
     visible: Who we would watch
