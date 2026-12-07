@@ -42,6 +42,13 @@ export function loadCoins(dir: string, cluster: 'devnet' | 'localnet'): Practice
     .filter((c) => c.cluster === cluster);
 }
 
+/** The same from one JSON array, for hosts without a coins folder (a Fly secret). */
+export function parseCoins(json: string, cluster: 'devnet' | 'localnet'): PracticeCoin[] {
+  const coins = JSON.parse(json) as unknown;
+  if (!Array.isArray(coins)) throw new Error('PRACTICE_COINS is not a JSON array');
+  return (coins as PracticeCoin[]).filter((c) => c.cluster === cluster);
+}
+
 /** A mint's supply, at bytes 36..44. */
 const supplyOf = (data: Uint8Array) => new DataView(data.buffer, data.byteOffset + 36, 8).getBigUint64(0, true);
 

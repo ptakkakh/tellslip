@@ -73,7 +73,7 @@ describe('readConfig', () => {
       pumpswapFeeBps: 30n,
       microLamports: 7n,
       tip: { to: OWNER, lamports: 1000n },
-      practice: { coinsDir: '/coins', secret: 'p', canaryEveryMs: 300_000 },
+      practice: { coins: { dir: '/coins' }, secret: 'p', canaryEveryMs: 300_000 },
     });
     expect(c.practice?.payerSecret).toHaveLength(64);
   });
@@ -82,6 +82,13 @@ describe('readConfig', () => {
     const c = readConfig({ ...base, PRACTICE_COINS_DIR: '/c', PRACTICE_SECRET: 'p', PRACTICE_PAYER: KEY, JITO_TIP_ACCOUNT: OWNER }, files({}));
     expect(c.practice?.canaryEveryMs).toBe(0);
     expect(c.tip?.lamports).toBe(0n);
+  });
+
+  it('takes the practice coins inline, ahead of a folder', () => {
+    const inline = { ...base, PRACTICE_COINS: '[]', PRACTICE_SECRET: 'p', PRACTICE_PAYER: KEY };
+    expect(readConfig(inline, files({})).practice?.coins).toEqual({ json: '[]' });
+    expect(readConfig({ ...inline, PRACTICE_COINS_DIR: '/c' }, files({})).practice?.coins).toEqual({ json: '[]' });
+    expect(readConfig({ ...base, PRACTICE_COINS: '[]' }, files({})).practice).toBeUndefined();
   });
 
   it('needs both the coins and the secret for practice', () => {

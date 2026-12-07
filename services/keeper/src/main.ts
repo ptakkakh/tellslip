@@ -9,7 +9,7 @@ import { canary } from './canary';
 import { Chain } from './chain';
 import { readConfig } from './config';
 import { report } from './hook';
-import { Practice, loadCoins } from './lease';
+import { Practice, loadCoins, parseCoins } from './lease';
 import { runTicks } from './loop';
 import { bigints, handler, newStatus, serializer } from './server';
 import { newMemory, tick } from './tick';
@@ -25,7 +25,9 @@ async function main() {
   let practice: Practice | undefined;
   if (c.practice) {
     const funder = await createKeyPairSignerFromBytes(c.practice.payerSecret);
-    practice = new Practice(chain, funder, loadCoins(c.practice.coinsDir, c.cluster as 'devnet' | 'localnet'), c.cluster as 'devnet' | 'localnet');
+    const cluster = c.cluster as 'devnet' | 'localnet';
+    const coins = 'json' in c.practice.coins ? parseCoins(c.practice.coins.json, cluster) : loadCoins(c.practice.coins.dir, cluster);
+    practice = new Practice(chain, funder, coins, cluster);
   }
 
   createServer(

@@ -1,5 +1,6 @@
 // The keeper's settings, read from the environment once at start. Secrets are
-// either inline (KEEPER_KEYPAIR, PRACTICE_PAYER) or a file path (*_PATH).
+// either inline (KEEPER_KEYPAIR, PRACTICE_PAYER, PRACTICE_COINS) or a file path
+// (*_PATH, PRACTICE_COINS_DIR).
 import { type Address, address } from '@solana/kit';
 
 export type Cluster = 'devnet' | 'mainnet' | 'localnet';
@@ -15,7 +16,7 @@ export type KeeperConfig = {
   pumpswapFeeBps: bigint;
   microLamports: bigint;
   tip?: { to: Address; lamports: bigint };
-  practice?: { coinsDir: string; secret: string; payerSecret: Uint8Array; canaryEveryMs: number };
+  practice?: { coins: { dir: string } | { json: string }; secret: string; payerSecret: Uint8Array; canaryEveryMs: number };
 };
 
 type Env = Record<string, string | undefined>;
@@ -46,10 +47,10 @@ export function readConfig(env: Env, readFile: (path: string) => string): Keeper
   if (cluster !== 'devnet' && cluster !== 'mainnet' && cluster !== 'localnet') throw new Error(`Unknown CLUSTER ${cluster}`);
 
   let practice: KeeperConfig['practice'];
-  if (env.PRACTICE_COINS_DIR && env.PRACTICE_SECRET) {
+  if ((env.PRACTICE_COINS || env.PRACTICE_COINS_DIR) && env.PRACTICE_SECRET) {
     if (cluster === 'mainnet') throw new Error('Practice never runs on mainnet');
     practice = {
-      coinsDir: env.PRACTICE_COINS_DIR,
+      coins: env.PRACTICE_COINS ? { json: env.PRACTICE_COINS } : { dir: env.PRACTICE_COINS_DIR! },
       secret: env.PRACTICE_SECRET,
       payerSecret: secret('PRACTICE_PAYER', 'PRACTICE_PAYER_PATH'),
       canaryEveryMs: number(env, 'CANARY_EVERY_MS', 0),
