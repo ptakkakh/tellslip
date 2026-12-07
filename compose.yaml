@@ -6,6 +6,7 @@
 #   docker compose run --rm android                  debug APK into apps/mobile/dist
 #   docker compose run --rm android release          release APK (keystore from env)
 #   docker compose up -d keeper                      keeper against services/keeper/.env
+#   docker compose run --rm verify devnet            verifiable build, compared with devnet
 #
 # The Android emulator reaches the host's localnet at http://10.0.2.2:8899.
 
@@ -22,6 +23,18 @@ services:
   anchor:
     <<: *anchor
     command: bash
+
+  verify:
+    # The image `solana-verify build` uses, pinned to Anchor.toml's solana_version.
+    image: solanafoundation/solana-verifiable-build:4.1.2
+    working_dir: /build
+    entrypoint: ["bash", "programs/tellslip/verify.sh"]
+    command: []
+    volumes:
+      - .:/build
+      - verify-target:/build/target
+      - cargo-registry:/root/.cargo/registry
+      - cargo-git:/root/.cargo/git
 
   localnet:
     <<: *anchor
@@ -75,4 +88,5 @@ volumes:
   cargo-registry:
   cargo-git:
   target:
+  verify-target:
   ledger:

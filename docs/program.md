@@ -114,7 +114,7 @@ armed again with one tap.
 
 | Cluster | Program | Upgrade authority | Since |
 |---|---|---|---|
-| devnet | [`3Cc1c7rzLGhRik52cBMkMgN6BWjBjMJsvrgszLRfBk2x`](https://explorer.solana.com/address/3Cc1c7rzLGhRik52cBMkMgN6BWjBjMJsvrgszLRfBk2x?cluster=devnet) | `2KWGQC3n7PxPux4FE42tHvZ5mqFNZCxT68FnuVQTLYMT` | slot 530425304, 7 December 2026 |
+| devnet | [`3Cc1c7rzLGhRik52cBMkMgN6BWjBjMJsvrgszLRfBk2x`](https://explorer.solana.com/address/3Cc1c7rzLGhRik52cBMkMgN6BWjBjMJsvrgszLRfBk2x?cluster=devnet) | `2KWGQC3n7PxPux4FE42tHvZ5mqFNZCxT68FnuVQTLYMT` | slot 530425304, 7 December 2026; last upgraded at slot 530464168 (mint authority check) |
 | mainnet | not deployed | | |
 
 The devnet config names keeper `4xjEWqTRZNsrfQSScgGe2fj3tkNSEQxqZ9SBJRsrvVVP`
