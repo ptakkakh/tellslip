@@ -180,6 +180,7 @@ jobs:
             packages/sdk/reports/mutation/stryker-incremental.json
             services/worker/reports/mutation/stryker-incremental.json
             services/keeper/reports/mutation/stryker-incremental.json
+            site/reports/mutation/stryker-incremental.json
             apps/mobile/reports/mutation/stryker-incremental.json
           key: stryker-${{ github.head_ref || github.ref_name }}-${{ github.sha }}
           restore-keys: |
@@ -187,7 +188,7 @@ jobs:
             stryker-main-
       - name: Stryker
         run: |
-          for dir in packages/sdk services/worker services/keeper apps/mobile; do
+          for dir in packages/sdk services/worker services/keeper site apps/mobile; do
             echo "::group::$dir"
             (cd "$dir" && "$GITHUB_WORKSPACE/node_modules/.bin/stryker" run --reporters clear-text,json)
             echo "::endgroup::"

@@ -22,7 +22,8 @@
   },
   "workspaces": [
     "packages/*",
-    "services/*"
+    "services/*",
+    "site"
   ],
   "allowScripts": {
     "esbuild@0.28.1": true,

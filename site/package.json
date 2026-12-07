@@ -1,0 +1,16 @@
+{
+  "name": "@tellslip/site",
+  "version": "0.1.0",
+  "private": true,
+  "description": "The static site: terms, privacy, status. Only the status page has logic, and it is tested here.",
+  "license": "MIT",
+  "type": "module",
+  "scripts": {
+    "test": "vitest run",
+    "test:coverage": "vitest run --coverage"
+  },
+  "devDependencies": {
+    "@vitest/coverage-v8": "4.1.12",
+    "vitest": "4.1.12"
+  }
+}

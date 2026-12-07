@@ -11,3 +11,6 @@ code { font-family: "Atkinson Hyperlegible Mono", ui-monospace, monospace; font-
 table { border-collapse: collapse; width: 100%; }
 td, th { border-top: 1px solid var(--line); padding: .5rem .25rem; text-align: left; vertical-align: top; }
 nav { display: flex; gap: 1.25rem; margin-bottom: 2.5rem; }
+.state-up { color: #2FD4A3; }
+.state-down { color: #FF5C4D; }
+.state-stale { color: var(--muted); }

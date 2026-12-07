@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Status · Tellslip</title>
+<link rel="icon" href="/favicon.png">
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<main>
+<nav><a href="/">Tellslip</a><a href="/status/">Status</a><a href="/privacy/">Privacy</a><a href="/terms/">Terms</a><a href="https://github.com/ptakkakh/tellslip">Source</a></nav>
+<h1>Status</h1>
+<p>A GitHub Action checks each service every hour and writes the answer to a public log, failures included. This page shows the latest check of each.</p>
+<table>
+<thead><tr><th>Service</th><th>State</th><th>Checked</th></tr></thead>
+<tbody id="rows"><tr><td colspan="3" class="muted">Reading the log…</td></tr></tbody>
+</table>
+<p class="muted">Cluster: devnet. Every check since the first one is in <a href="https://github.com/ptakkakh/tellslip/blob/uptime-data/data/canary/uptime.jsonl">data/canary/uptime.jsonl</a> on the <code>uptime-data</code> branch.</p>
+</main>
+<script type="module">
+import { parseLines, rows } from './uptime.js';
+
+const LOG = 'https://raw.githubusercontent.com/ptakkakh/tellslip/uptime-data/data/canary/uptime.jsonl';
+const body = document.getElementById('rows');
+
+function cell(tr, text, className) {
+  const td = tr.insertCell();
+  td.textContent = text;
+  if (className) td.className = className;
+  return td;
+}
+
+function message(text) {
+  body.replaceChildren();
+  cell(body.insertRow(), text, 'muted').colSpan = 3;
+}
+
+try {
+  const res = await fetch(LOG, { cache: 'no-store' });
+  const list = res.ok ? rows(parseLines(await res.text()), Date.now()) : [];
+  if (res.ok || res.status === 404) {
+    if (list.length === 0) message('No checks yet. They start once the Worker and the keeper are online.');
+    else {
+      body.replaceChildren();
+      for (const r of list) {
+        const tr = body.insertRow();
+        const name = cell(tr, r.name);
+        name.append(document.createElement('br'), Object.assign(document.createElement('span'), { className: 'muted', textContent: r.what }));
+        const state = cell(tr, r.label, `state-${r.state}`);
+        if (r.detail) state.append(document.createElement('br'), Object.assign(document.createElement('span'), { className: 'muted', textContent: r.detail }));
+        const checked = cell(tr, r.checked);
+        checked.append(document.createElement('br'), Object.assign(document.createElement('span'), { className: 'muted', textContent: r.day }));
+      }
+    }
+  } else message(`Could not read the log (HTTP ${res.status}). Try again in a minute.`);
+} catch {
+  message('Could not read the log. Try again in a minute.');
+}
+</script>
+</body>
+</html>

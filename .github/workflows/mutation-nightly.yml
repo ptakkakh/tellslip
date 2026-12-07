@@ -37,7 +37,7 @@ jobs:
       # next pull requests through the cache.
       - name: Stryker
         run: |
-          for dir in packages/sdk services/worker services/keeper apps/mobile; do
+          for dir in packages/sdk services/worker services/keeper site apps/mobile; do
             echo "::group::$dir"
             (cd "$dir" && "$GITHUB_WORKSPACE/node_modules/.bin/stryker" run --force)
             echo "::endgroup::"
