@@ -95,7 +95,7 @@ describe.skipIf(!RPC)('on localnet', () => {
   it('lends a practice coin, topping the pool and wallets back up first', async () => {
     const dir = mkdtempSync(join(tmpdir(), 'tellslip-practice-'));
     saveCoin(dir, run.coin);
-    practice = new Practice(chain, payer, loadCoins(dir), 'localnet');
+    practice = new Practice(chain, payer, loadCoins(dir, 'localnet'), 'localnet');
     const { signer: owner } = await (await import('../src/practice')).newWallet();
     const lease = await practice.lease(owner.address);
     expect(lease).toMatchObject({ cluster: 'localnet', mint: run.coin.mint, pool: run.coin.pool, amount: LEASE_AMOUNT.toString() });

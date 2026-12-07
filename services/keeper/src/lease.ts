@@ -33,10 +33,12 @@ export type Lease = {
   watched: { account: Address; class: number }[];
 };
 
-export function loadCoins(dir: string): PracticeCoin[] {
+/** The practice coins saved in `dir` for one cluster; a coin made on another does not exist here. */
+export function loadCoins(dir: string, cluster: 'devnet' | 'localnet'): PracticeCoin[] {
   return readdirSync(dir)
     .filter((f) => f.endsWith('.json'))
-    .map((f) => JSON.parse(readFileSync(join(dir, f), 'utf8')) as PracticeCoin);
+    .map((f) => JSON.parse(readFileSync(join(dir, f), 'utf8')) as PracticeCoin)
+    .filter((c) => c.cluster === cluster);
 }
 
 export class Practice {

@@ -25,7 +25,7 @@ async function main() {
   let practice: Practice | undefined;
   if (c.practice) {
     const funder = await createKeyPairSignerFromBytes(c.practice.payerSecret);
-    practice = new Practice(chain, funder, loadCoins(c.practice.coinsDir), c.cluster as 'devnet' | 'localnet');
+    practice = new Practice(chain, funder, loadCoins(c.practice.coinsDir, c.cluster as 'devnet' | 'localnet'), c.cluster as 'devnet' | 'localnet');
   }
 
   createServer(
