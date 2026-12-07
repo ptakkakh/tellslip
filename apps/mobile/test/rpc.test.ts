@@ -41,12 +41,12 @@ describe('rpcFor', () => {
   it('goes through the Worker with the cluster in the path', async () => {
     const { rpcFor } = await load()
     expect(await rpcFor('devnet').getSlot().send()).toBe(7n)
-    expect(calls[0].url).toBe('https://tellslip-worker.workers.dev/v1/rpc/devnet')
+    expect(calls[0].url).toBe('https://tellslip-worker.tellslip-worker.workers.dev/v1/rpc/devnet')
     expect(calls[0].init.method).toBe('POST')
     expect(calls[0].init.headers).toEqual({ 'content-type': 'application/json', 'x-install-id': 'install-2' })
     expect(JSON.parse(String(calls[0].init.body)).method).toBe('getSlot')
     await rpcFor('mainnet').getSlot().send()
-    expect(calls[1].url).toBe('https://tellslip-worker.workers.dev/v1/rpc/mainnet')
+    expect(calls[1].url).toBe('https://tellslip-worker.tellslip-worker.workers.dev/v1/rpc/mainnet')
   })
 
   it('sends bigint params as exact numbers', async () => {
@@ -112,6 +112,6 @@ describe('rpcFor', () => {
     await rpcFor('devnet').getSlot().send()
     expect(calls[0].url).toBe('http://10.0.2.2:8899')
     await rpcFor('mainnet').getSlot().send()
-    expect(calls[1].url).toBe('https://tellslip-worker.workers.dev/v1/rpc/mainnet')
+    expect(calls[1].url).toBe('https://tellslip-worker.tellslip-worker.workers.dev/v1/rpc/mainnet')
   })
 })

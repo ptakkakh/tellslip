@@ -27,6 +27,13 @@ npm test
 
 ## Deploy
 
+The beta Worker runs at <https://tellslip-worker.tellslip-worker.workers.dev>
+(the `WORKER_URL` repository variable). Its KV namespaces exist and their ids
+are in `wrangler.jsonc`; it has `COINGECKO_API_KEY`, `SESSION_SECRET`,
+`RPC_MAINNET` and `RPC_DEVNET`. Practice answers "not available" until
+`PRACTICE_URL` and `PRACTICE_SECRET` point at a hosted devnet keeper. From
+scratch:
+
 ```bash
 npx wrangler kv namespace create CACHE   # put both ids in wrangler.jsonc
 npx wrangler kv namespace create STATE

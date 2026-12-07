@@ -1,7 +1,7 @@
 // The app talks only to the Worker; it holds every key.
 import { installId } from './storage'
 
-export const WORKER_URL = process.env.EXPO_PUBLIC_WORKER_URL ?? 'https://tellslip-worker.workers.dev'
+export const WORKER_URL = process.env.EXPO_PUBLIC_WORKER_URL ?? 'https://tellslip-worker.tellslip-worker.workers.dev'
 
 export class WorkerError extends Error {
   constructor(

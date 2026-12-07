@@ -1,5 +1,5 @@
-// Deploy: `npx wrangler deploy` after creating the KV namespaces and secrets
-// listed in services/worker/README.md. Secrets never go in this file.
+// Deploy: `npx wrangler deploy`; the KV namespaces exist, the secrets
+// (services/worker/README.md) are set with wrangler, never in this file.
 {
   "$schema": "../../node_modules/wrangler/config-schema.json",
   "name": "tellslip-worker",
@@ -12,7 +12,7 @@
     "SIWS_DOMAIN": "tellslip.app"
   },
   "kv_namespaces": [
-    { "binding": "CACHE", "id": "00000000000000000000000000000000" },
-    { "binding": "STATE", "id": "00000000000000000000000000000001" }
+    { "binding": "CACHE", "id": "0be31337b200466c9a84305dc45c9d8c" },
+    { "binding": "STATE", "id": "ffbbe8d3b5964d3b93543e802485e6e3" }
   ]
 }

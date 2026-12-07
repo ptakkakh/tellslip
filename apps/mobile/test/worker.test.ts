@@ -23,7 +23,7 @@ async function load() {
 
 describe('worker', () => {
   it('uses the configured Worker, else the public one', async () => {
-    expect((await load()).WORKER_URL).toBe('https://tellslip-worker.workers.dev')
+    expect((await load()).WORKER_URL).toBe('https://tellslip-worker.tellslip-worker.workers.dev')
     vi.resetModules()
     vi.stubEnv('EXPO_PUBLIC_WORKER_URL', 'http://10.0.2.2:8787')
     expect((await load()).WORKER_URL).toBe('http://10.0.2.2:8787')
@@ -33,7 +33,7 @@ describe('worker', () => {
     const { worker } = await load()
     reply = () => new Response(JSON.stringify({ ok: 1 }))
     expect(await worker('/v1/x')).toEqual({ ok: 1 })
-    expect(calls[0].url).toBe('https://tellslip-worker.workers.dev/v1/x')
+    expect(calls[0].url).toBe('https://tellslip-worker.tellslip-worker.workers.dev/v1/x')
     expect(calls[0].init).toEqual({ method: 'GET', headers: { 'x-install-id': 'install-1' }, body: undefined })
   })
 
@@ -61,6 +61,6 @@ describe('worker', () => {
     const fact = { data: { n: 1 }, fetched_at: '2026-12-06T10:00:00Z', attribution: 'CoinGecko' }
     reply = () => new Response(JSON.stringify(fact))
     expect(await coingecko('onchain/x')).toEqual(fact)
-    expect(calls[0].url).toBe('https://tellslip-worker.workers.dev/v1/cg/onchain/x')
+    expect(calls[0].url).toBe('https://tellslip-worker.tellslip-worker.workers.dev/v1/cg/onchain/x')
   })
 })
