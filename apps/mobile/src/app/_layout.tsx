@@ -1,11 +1,11 @@
 import '../global.css'
 
-import { Archivo_600SemiBold, Archivo_700Bold, useFonts } from '@expo-google-fonts/archivo'
-import { AtkinsonHyperlegibleMono_400Regular } from '@expo-google-fonts/atkinson-hyperlegible-mono'
-import { AtkinsonHyperlegibleNext_400Regular, AtkinsonHyperlegibleNext_700Bold } from '@expo-google-fonts/atkinson-hyperlegible-next'
+import { DMMono_400Regular } from '@expo-google-fonts/dm-mono'
+import { Inter_400Regular, Inter_500Medium, Inter_600SemiBold, Inter_700Bold, useFonts } from '@expo-google-fonts/inter'
 import * as Notifications from 'expo-notifications'
 import { Stack, router } from 'expo-router'
 import * as SplashScreen from 'expo-splash-screen'
+import { setStatusBarStyle } from 'expo-status-bar'
 import { useEffect } from 'react'
 
 import { AppProviders } from '@/features/core/data-access/app-providers'
@@ -16,17 +16,19 @@ void SplashScreen.preventAutoHideAsync()
 
 export default function Layout() {
   const [loaded] = useFonts({
-    Archivo_600SemiBold,
-    Archivo_700Bold,
-    AtkinsonHyperlegibleNext_400Regular,
-    AtkinsonHyperlegibleNext_700Bold,
-    AtkinsonHyperlegibleMono_400Regular,
+    Inter_400Regular,
+    Inter_500Medium,
+    Inter_600SemiBold,
+    Inter_700Bold,
+    DMMono_400Regular,
   })
   useEffect(() => {
     if (loaded) void SplashScreen.hideAsync()
   }, [loaded])
   useEffect(() => {
     void setUpNotifications()
+    // Light icons on the dark screens; the bags list turns them dark on its orange block.
+    setStatusBarStyle('light')
   }, [])
   // A tap on a receipt opens it; "Revoke all" opens the practice screen, which
   // asks the wallet to sign the revoke.

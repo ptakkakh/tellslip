@@ -1,6 +1,15 @@
 import MaterialIcons from '@expo/vector-icons/MaterialIcons'
-import type { ComponentProps, ReactNode } from 'react'
+import { type ComponentProps, type ReactNode, useEffect, useState } from 'react'
 import { ActivityIndicator, Pressable, type StyleProp, StyleSheet, Text, type TextStyle, View, type ViewStyle } from 'react-native'
+import Animated, {
+  FadeInDown,
+  useAnimatedStyle,
+  useReducedMotion,
+  useSharedValue,
+  withRepeat,
+  withSpring,
+  withTiming,
+} from 'react-native-reanimated'
 import Svg, { G, Path } from 'react-native-svg'
 
 import { color, font, radius, space } from './theme'
@@ -23,7 +32,7 @@ export const Icon = ({ name, size = 22, tint = color.text2 }: { name: IconName; 
   <MaterialIcons name={name} size={size} color={tint} />
 )
 
-/** The Tellslip mark on its apricot tile. */
+/** The Tellslip mark on its orange tile. */
 export function Mark({ size = 32 }: { size?: number }) {
   return (
     <View style={[s.mark, { width: size, height: size, borderRadius: size * 0.28 }]}>
@@ -34,6 +43,50 @@ export function Mark({ size = 32 }: { size?: number }) {
         </G>
       </Svg>
     </View>
+  )
+}
+
+const AnimatedPressable = Animated.createAnimatedComponent(Pressable)
+
+/**
+ * A pressable that gives a little under the finger: down to 97% on press,
+ * back with a spring. Still under reduced motion.
+ */
+export function Press(p: {
+  children: ReactNode
+  onPress?: () => void
+  disabled?: boolean
+  style?: StyleProp<ViewStyle>
+  pressedStyle?: StyleProp<ViewStyle>
+  label?: string
+  role?: 'button' | 'link'
+  busy?: boolean
+  hitSlop?: number
+}) {
+  const reduced = useReducedMotion()
+  const [pressed, setPressed] = useState(false)
+  const scale = useSharedValue(1)
+  const anim = useAnimatedStyle(() => ({ transform: [{ scale: scale.value }] }))
+  return (
+    <AnimatedPressable
+      accessibilityRole={p.role ?? 'button'}
+      accessibilityLabel={p.label}
+      accessibilityState={{ disabled: !!p.disabled, busy: !!p.busy }}
+      disabled={p.disabled}
+      hitSlop={p.hitSlop}
+      onPress={p.onPress}
+      onPressIn={() => {
+        setPressed(true)
+        if (!reduced) scale.set(withTiming(0.97, { duration: 90 }))
+      }}
+      onPressOut={() => {
+        setPressed(false)
+        scale.set(withSpring(1, { damping: 14, stiffness: 260 }))
+      }}
+      style={[p.style, pressed && p.pressedStyle, anim]}
+    >
+      {p.children}
+    </AnimatedPressable>
   )
 }
 
@@ -49,38 +102,38 @@ export function Button(p: {
   const off = p.disabled || p.busy
   const ink = kind === 'main' ? color.inkOnBrand : kind === 'danger' ? color.tripped : color.text
   return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityState={{ disabled: !!off, busy: !!p.busy }}
+    <Press
+      busy={p.busy}
       disabled={off}
       onPress={p.onPress}
-      style={({ pressed }) => [s.button, kind === 'main' ? s.main : kind === 'quiet' ? s.quiet : s.plain, off && s.off, pressed && s.pressed]}
+      style={[s.button, kind === 'main' ? s.main : kind === 'quiet' ? s.quiet : kind === 'danger' ? s.danger : s.plain, off && s.off]}
+      pressedStyle={kind === 'main' ? s.mainPressed : s.otherPressed}
     >
       {p.busy ? (
         <ActivityIndicator color={ink} />
       ) : (
         <View style={s.buttonInner}>
-          {p.icon ? <Icon name={p.icon} size={20} tint={ink} /> : null}
+          {p.icon ? <Icon name={p.icon} size={19} tint={ink} /> : null}
           <Text style={[s.buttonText, { color: ink }]}>{p.label}</Text>
         </View>
       )}
-    </Pressable>
+    </Press>
   )
 }
 
-/** A round icon button for a bar: settings, back. */
-export const IconButton = ({ name, label, onPress }: { name: IconName; label: string; onPress: () => void }) => (
-  <Pressable accessibilityRole="button" accessibilityLabel={label} hitSlop={8} onPress={onPress} style={({ pressed }) => [s.iconButton, pressed && s.pressed]}>
-    <Icon name={name} size={22} tint={color.text} />
-  </Pressable>
+/** A square icon button for a bar: settings, back. */
+export const IconButton = ({ name, label, onPress, tint = color.text }: { name: IconName; label: string; onPress: () => void; tint?: string }) => (
+  <Press label={label} hitSlop={8} onPress={onPress} style={s.iconButton} pressedStyle={s.otherPressed}>
+    <Icon name={name} size={22} tint={tint} />
+  </Press>
 )
 
-/** A card is only for an object you act on: a bag, a guard, a receipt. */
+/** A card is only for an object you act on: a guard, a receipt. */
 export const Card = ({ children, style, onPress, label }: { children: ReactNode; style?: StyleProp<ViewStyle>; onPress?: () => void; label?: string }) =>
   onPress ? (
-    <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={onPress} style={({ pressed }) => [s.card, style, pressed && s.cardPressed]}>
+    <Press label={label} onPress={onPress} style={[s.card, style]} pressedStyle={s.cardPressed}>
       {children}
-    </Pressable>
+    </Press>
   ) : (
     <View style={[s.card, style]}>{children}</View>
   )
@@ -95,10 +148,10 @@ export const Row = ({ label, value }: { label: string; value: ReactNode }) => (
 /** A group's name above it, with an optional action on the right. */
 export const Section = ({ title, action, onAction }: { title: string; action?: string; onAction?: () => void }) => (
   <View style={s.section}>
-    <Strong style={s.sectionTitle}>{title}</Strong>
+    <Small style={s.sectionTitle}>{title}</Small>
     {action && onAction ? (
       <Pressable accessibilityRole="button" hitSlop={8} onPress={onAction}>
-        <Strong style={s.sectionAction}>{action}</Strong>
+        <Small style={s.sectionAction}>{action}</Small>
       </Pressable>
     ) : null}
   </View>
@@ -122,36 +175,31 @@ export function ListRow(p: { icon?: IconName; title: string; detail?: string; va
     </>
   )
   return p.onPress ? (
-    <Pressable accessibilityRole="button" onPress={p.onPress} style={({ pressed }) => [s.listRow, pressed && s.listPressed]}>
+    <Press onPress={p.onPress} style={s.listRow} pressedStyle={s.listPressed}>
       {inner}
-    </Pressable>
+    </Press>
   ) : (
     <View style={s.listRow}>{inner}</View>
   )
 }
 
 export type Tone = 'armed' | 'tripped' | 'safe' | 'quiet'
-const toneColor = (t: Tone) => (t === 'armed' ? color.armed : t === 'tripped' ? color.tripped : t === 'safe' ? color.safe : color.muted)
+export const toneColor = (t: Tone) => (t === 'armed' ? color.armed : t === 'tripped' ? color.tripped : t === 'safe' ? color.safe : color.muted)
 
-/** A state in words with its colour: armed, selling, out. */
+/** A state in words, in its colour: armed, selling, out. */
 export const State = ({ label, tone }: { label: string; tone: Tone }) => (
-  <View style={s.state}>
-    <View style={[s.dot, { backgroundColor: toneColor(tone) }]} />
-    <Small style={{ color: toneColor(tone), fontFamily: font.bodyBold }}>{label}</Small>
-  </View>
+  <Small style={{ color: toneColor(tone), fontFamily: font.bodyBold }}>{label}</Small>
 )
 
 /** Which cluster this is, always on screen while it is not mainnet. */
-export const ClusterBadge = ({ label }: { label: string }) => (
-  <View style={s.badge}>
-    <Small style={s.badgeText}>{label}</Small>
-  </View>
+export const ClusterBadge = ({ label, ink = color.text2 }: { label: string; ink?: string }) => (
+  <Small style={[s.badgeText, { color: ink }]}>{label}</Small>
 )
 
 /** A token's first letters on a tile, in place of a logo we do not fetch. */
-export const TokenTile = ({ text }: { text: string }) => (
+export const TokenTile = ({ text, tint = color.text2 }: { text: string; tint?: string }) => (
   <View style={s.tile}>
-    <Text style={s.tileText}>{(text.length <= 3 ? text : text.slice(0, 2)).toUpperCase()}</Text>
+    <Text style={[s.tileText, { color: tint }]}>{(text.length <= 3 ? text : text.slice(0, 2)).toUpperCase()}</Text>
   </View>
 )
 
@@ -167,54 +215,115 @@ export function Steps({ at, of }: { at: number; of: number }) {
 }
 
 /** A bar for how close something is to a line: 0 to 1. */
-export const Meter = ({ value, tone }: { value: number; tone: Tone }) => (
-  <View style={s.meter}>
-    <View style={[s.meterFill, { width: `${Math.round(Math.min(1, Math.max(0, value)) * 100)}%`, backgroundColor: toneColor(tone) }]} />
+export function Meter({ value, tone }: { value: number; tone: Tone }) {
+  const pct = Math.round(Math.min(1, Math.max(0, value)) * 100)
+  const w = useSharedValue(0)
+  useEffect(() => {
+    w.set(withTiming(pct, { duration: 420 }))
+  }, [pct, w])
+  const anim = useAnimatedStyle(() => ({ width: `${w.value}%` }))
+  return (
+    <View style={s.meter}>
+      <Animated.View style={[s.meterFill, { backgroundColor: toneColor(tone) }, anim]} />
+    </View>
+  )
+}
+
+/** A grey shape that breathes where content is still loading. */
+export function Skeleton({ width, height = 12, round = false }: { width: number | `${number}%`; height?: number; round?: boolean }) {
+  const reduced = useReducedMotion()
+  const o = useSharedValue(0.5)
+  useEffect(() => {
+    if (!reduced) o.set(withRepeat(withTiming(1, { duration: 700 }), -1, true))
+  }, [o, reduced])
+  const anim = useAnimatedStyle(() => ({ opacity: o.value }))
+  return <Animated.View style={[s.skeleton, { width, height, borderRadius: round ? height / 2 : 6 }, anim]} />
+}
+
+/** A list row while its data loads: a tile and two lines. */
+export const SkeletonRow = () => (
+  <View style={s.tokenRow}>
+    <Skeleton width={36} height={36} />
+    <View style={{ flex: 1, gap: 6 }}>
+      <Skeleton width="55%" />
+      <Skeleton width="35%" height={10} />
+    </View>
   </View>
 )
+
+/** Rows come in from just below, one after another; nothing under reduced motion. */
+export const Enter = ({ children, index = 0 }: { children: ReactNode; index?: number }) => (
+  <Animated.View entering={FadeInDown.duration(260).delay(Math.min(index, 8) * 45)}>{children}</Animated.View>
+)
+
+export type Action = { icon: IconName; label: string; onPress: () => void; tint?: string }
+
+/** The joined bar of main actions under the header. */
+export function ActionBar({ actions }: { actions: Action[] }) {
+  return (
+    <View style={s.actionBar}>
+      {actions.map((a, i) => (
+        <View key={a.label} style={s.actionCell}>
+          {i > 0 ? <View style={s.actionSep} /> : null}
+          <Press label={a.label} onPress={a.onPress} style={s.action} pressedStyle={s.actionPressed}>
+            <Icon name={a.icon} size={22} tint={a.tint ?? color.text} />
+            <Small style={s.actionText}>{a.label}</Small>
+          </Press>
+        </View>
+      ))}
+    </View>
+  )
+}
 
 export const Divider = () => <View style={s.divider} />
 
 export const s = StyleSheet.create({
-  heading: { fontFamily: font.head, fontSize: 28, lineHeight: 34, color: color.text, letterSpacing: -0.28 },
-  title: { fontFamily: font.head, fontSize: 20, lineHeight: 26, color: color.text, letterSpacing: -0.2 },
-  body: { fontFamily: font.body, fontSize: 16, lineHeight: 23, color: color.text },
+  heading: { fontFamily: font.head, fontSize: 28, lineHeight: 34, color: color.text, letterSpacing: -0.6 },
+  title: { fontFamily: font.head, fontSize: 19, lineHeight: 25, color: color.text, letterSpacing: -0.3 },
+  body: { fontFamily: font.body, fontSize: 15.5, lineHeight: 22, color: color.text },
   strong: { fontFamily: font.bodyBold },
   muted: { color: color.text2 },
-  small: { fontFamily: font.body, fontSize: 14, lineHeight: 20, color: color.muted },
-  amount: { fontFamily: font.amount, fontSize: 34, lineHeight: 40, color: color.text, fontVariant: ['tabular-nums'] },
-  mono: { fontFamily: font.mono, fontSize: 14, color: color.text2 },
+  small: { fontFamily: font.body, fontSize: 13.5, lineHeight: 19, color: color.muted },
+  amount: { fontFamily: font.amount, fontSize: 34, lineHeight: 40, color: color.text, letterSpacing: -1, fontVariant: ['tabular-nums'] },
+  mono: { fontFamily: font.mono, fontSize: 13, color: color.text2 },
   mark: { backgroundColor: color.brand, alignItems: 'center', justifyContent: 'center' },
-  button: { minHeight: 52, borderRadius: radius.m, alignItems: 'center', justifyContent: 'center', paddingHorizontal: space.l },
+  button: { minHeight: 50, borderRadius: radius.m, alignItems: 'center', justifyContent: 'center', paddingHorizontal: space.l },
   buttonInner: { flexDirection: 'row', alignItems: 'center', gap: space.s },
   main: { backgroundColor: color.brand },
+  mainPressed: { backgroundColor: color.brandDeep },
   plain: { backgroundColor: 'transparent' },
   quiet: { backgroundColor: color.raised },
+  danger: { backgroundColor: 'transparent', borderWidth: 1, borderColor: '#3A1D22' },
+  otherPressed: { opacity: 0.75 },
   off: { opacity: 0.5 },
-  pressed: { opacity: 0.8 },
-  buttonText: { fontFamily: font.bodyBold, fontSize: 17 },
-  iconButton: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center', backgroundColor: color.surface },
+  buttonText: { fontFamily: font.bodyBold, fontSize: 16, letterSpacing: -0.1 },
+  iconButton: { width: 40, height: 40, borderRadius: radius.m, alignItems: 'center', justifyContent: 'center' },
   card: { backgroundColor: color.surface, borderRadius: radius.l, padding: space.m, gap: space.s },
   cardPressed: { backgroundColor: color.raised },
   row: { flexDirection: 'row', gap: space.m, paddingVertical: space.s },
   rowLabel: { width: 112 },
   rowValue: { flex: 1 },
   section: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', paddingTop: space.s },
-  sectionTitle: { color: color.text2 },
-  sectionAction: { color: color.brand },
+  sectionTitle: { fontFamily: font.bodyBold, color: color.muted },
+  sectionAction: { fontFamily: font.bodyBold, color: color.brand },
   listRow: { flexDirection: 'row', alignItems: 'center', gap: space.m, paddingVertical: space.m - 2, minHeight: 56 },
   listPressed: { opacity: 0.7 },
   listIcon: { width: 36, height: 36, borderRadius: radius.s, backgroundColor: color.raised, alignItems: 'center', justifyContent: 'center' },
-  state: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  dot: { width: 8, height: 8, borderRadius: 4 },
-  badge: { alignSelf: 'flex-start', borderRadius: radius.s, borderWidth: 1, borderColor: color.line, paddingHorizontal: space.s, paddingVertical: 2 },
-  badgeText: { color: color.text2 },
-  tile: { width: 44, height: 44, borderRadius: radius.m, backgroundColor: color.raised, alignItems: 'center', justifyContent: 'center' },
-  tileText: { fontFamily: font.head, fontSize: 16, color: color.text2 },
+  badgeText: { fontFamily: font.bodyBold, fontSize: 12.5 },
+  tile: { width: 36, height: 36, borderRadius: radius.s, backgroundColor: color.raised, alignItems: 'center', justifyContent: 'center' },
+  tileText: { fontFamily: font.head, fontSize: 12.5 },
+  tokenRow: { flexDirection: 'row', alignItems: 'center', gap: space.m - 4, paddingVertical: space.m - 4 },
   steps: { flexDirection: 'row', gap: 6 },
-  stepBar: { flex: 1, height: 4, borderRadius: 2, backgroundColor: color.line },
+  stepBar: { flex: 1, height: 3, borderRadius: 2, backgroundColor: color.line },
   stepOn: { backgroundColor: color.brand },
-  meter: { height: 6, borderRadius: 3, backgroundColor: color.line, overflow: 'hidden' },
-  meterFill: { height: 6, borderRadius: 3 },
+  meter: { height: 4, borderRadius: 2, backgroundColor: color.line, overflow: 'hidden' },
+  meterFill: { height: 4, borderRadius: 2 },
+  skeleton: { backgroundColor: color.raised },
+  actionBar: { flexDirection: 'row', backgroundColor: color.surface, borderRadius: radius.l, overflow: 'hidden' },
+  actionCell: { flex: 1, flexDirection: 'row' },
+  actionSep: { width: 1, backgroundColor: color.bg },
+  action: { flex: 1, alignItems: 'center', justifyContent: 'center', paddingVertical: space.m - 4, gap: 4 },
+  actionPressed: { backgroundColor: color.raised },
+  actionText: { fontFamily: font.bodyMedium, color: color.text2, fontSize: 12.5 },
   divider: { height: StyleSheet.hairlineWidth, backgroundColor: color.line },
 })

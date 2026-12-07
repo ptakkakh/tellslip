@@ -95,3 +95,20 @@ export async function watchedNow(rpc: Rpc<SolanaRpcApi>, guard: Guard): Promise<
     .send()
   return value.map((a) => (a ? tokenAmount(new Uint8Array(b64.encode(a.data[0]))) : 0n))
 }
+
+/**
+ * The header's number: the armed amount and its symbol when every guard is on
+ * one coin, else how many guards. Amounts are in base units of `decimals`.
+ */
+export function headline(guards: Guard[], symbolOf: (mint: Address) => string, fmt: (v: bigint) => string): { amount: string; unit: string } {
+  if (!guards.length) return { amount: '0', unit: 'tokens' }
+  const mints = new Set(guards.map((g) => g.mint))
+  if (mints.size > 1) return { amount: String(guards.length), unit: 'guards' }
+  return { amount: fmt(guards.reduce((n, g) => n + g.amount, 0n)), unit: symbolOf(guards[0].mint) }
+}
+
+/** Days until the first guard expires, for the status belt; null without guards. */
+export function soonestDays(guards: Guard[], nowSecs = Date.now() / 1000): number | null {
+  if (!guards.length) return null
+  return Math.min(...guards.map((g) => daysLeft(g.expiresAt, nowSecs)))
+}

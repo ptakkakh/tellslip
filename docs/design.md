@@ -9,9 +9,11 @@ state first, one decision per screen, nothing decorative.
 - Native Android: the native stack navigator, system switches and bottom
   sheets, Material 3 as the skeleton with our own tokens on top. Nothing that
   looks like a web page in a phone frame.
-- One main screen: the list of bags, each with its protection state and one
-  switch. No tab bar of five, no floating action button, no greeting, no balance
-  hero.
+- One main screen. At the top an orange block holds the one number that
+  matters, what is guarded now, and a belt under it with the state in words.
+  A dark sheet slides over the block with the joined action bar, the tokens
+  and the receipts. No tab bar, no floating action button, no greeting, no
+  portfolio value.
 - "Revoke all" is visible on the main screen, on every receipt and in the
   notification of an armed guard.
 - Icons: Material Symbols, one style, only where they mean an action or a state.
@@ -25,14 +27,19 @@ Tokens are named after state, never `primary` or `accent`.
 
 | Token | Hex | Use |
 |---|---|---|
-| `--bg` | `#2A1F15` | App and splash background |
-| `--brand` | `#FFB38A` | Icon tile, the one main button on a screen |
-| `--ink-on-brand` | `#2B1D10` | Glyph and text on apricot |
-| `--armed` | `#FFB020` | Only the "armed" state and warnings |
-| `--safe` | `#2FD4A3` | Only "you are out" |
-| `--tripped` | `#FF5C4D` | Only an insider move or an error |
-| `--text` | `#F3EDE2` | Text on the dark background |
-| `--text-2` | `#F2DDB4` | Secondary text |
+| `--bg` | `#0B0D10` | App and splash background, the sheet |
+| `--surface` | `#14171C` | Cards, the action bar, the receipt slip |
+| `--raised` | `#1C2128` | Pressed cards, tiles, quiet buttons, skeletons |
+| `--line` | `#262C35` | Hairlines, leaders, empty meters |
+| `--brand` | `#FF8A4C` | The header block, the icon tile, the one main button on a screen |
+| `--brand-deep` | `#E8733A` | The state belt on the block, a pressed main button |
+| `--ink-on-brand` | `#1A0D05` | Glyph and text on orange |
+| `--armed` | `#FFC53D` | Only the "armed" state and warnings |
+| `--safe` | `#2EE6A8` | Only "you are out" |
+| `--tripped` | `#FF4D5E` | Only an insider move, "selling" or an error |
+| `--text` | `#F2F4F7` | Text on the dark background |
+| `--text-2` | `#A6AEBB` | Secondary text |
+| `--muted` | `#6B7480` | Labels, captions, mints |
 
 - Flat colours. No gradients, glows, neon, glass panels, purple, or the Solana
   purple-green gradient.
@@ -43,14 +50,13 @@ Tokens are named after state, never `primary` or `accent`.
 
 | Face | Role |
 |---|---|
-| Archivo | Headlines and amounts, tabular figures and slashed zero (`tnum`, `zero`) |
-| Atkinson Hyperlegible Next | All interface and body text |
-| Atkinson Hyperlegible Mono | Only addresses, mints and transaction hashes |
+| Inter | Headlines, amounts (700, tabular figures) and all interface text (400, 500, 600) |
+| DM Mono | Only addresses, mints and transaction hashes |
 
 - Sentence case. No tracked-out capitals above headings, no `01 ·` numbering
   except for real steps (install, guard, watch).
-- Headlines in Archivo at most `-0.01em` tracking; body text untracked.
-- No Inter, Geist, Space Grotesk or JetBrains Mono.
+- Large amounts tighten to about `-0.03em`; body text untracked.
+- No slashed zeros in amounts: they read as a terminal, not a wallet.
 
 ## Layout
 
@@ -59,17 +65,23 @@ Tokens are named after state, never `primary` or `accent`.
 - A decision screen has one number or state, one sentence of why, one button.
 - A subtitle only when it says something the heading does not.
 - No one-sided coloured border on a panel, no icon in a circle above a heading,
-  no grid of identical cards, no pill above a title.
+  no grid of identical cards, no pill above a title, no pill-shaped buttons,
+  no pulsing dots: a state is a word in its colour.
+- Buttons are rectangles with a 10 dp corner. One main (orange) button per
+  screen; "Revoke all" is an outlined red rectangle.
+- The receipt motif (a printed slip with torn edges and dotted leaders) is
+  only for receipts of a sale, never for other cards.
 
 ## Screens
 
 | Screen | What it holds |
 |---|---|
 | Welcome | Shown once: the three real steps (arm, watch, out), the trust sentence, "Try a practice guard", "Connect wallet" |
-| Your bags | The one main screen: the state line, armed guards, tokens with their switch, practice, receipts, "Revoke all" fixed at the bottom |
+| Your bags | The one main screen: the orange block with what is guarded and the state belt, the action bar (practice, wallet, receipts), the tokens with their state, the last receipts, "Revoke all" fixed at the bottom |
 | Guard | One armed guard: amount, each rule of the trigger with a meter, the watched wallets, the limits, "Revoke this guard" |
 | Practice | Four real steps with a progress bar: coin, sheet, consent, the dump and the sale |
-| Receipt | "You are out", what it paid, what holding would give now, the time measured on chain |
+| Receipt | A printed slip: "You are out", what it paid, what holding would give now, the time measured on chain |
+| Receipts | Every receipt this phone has shown, newest first |
 | Settings, How it works | The wallet, the cluster, notifications, the program; the rules in plain words |
 
 Sub-screens have a back button and a title in the bar, no tab bar. The
@@ -77,17 +89,21 @@ cluster shows as a badge while it is not mainnet.
 
 ## Motion
 
-One planned moment: the sale, from the countdown to the receipt. Everything
-else moves only in answer to a touch, and respects reduced motion.
+One planned moment: the sale, from the countdown to the receipt, where the
+amount counts up and the check springs in. Everything else moves only in
+answer to a touch or to data arriving: a pressed control gives to 97%, list
+rows come in from just below one after another, loading rows breathe as grey
+skeletons and meters slide to their value. All of it respects reduced motion
+(react-native-reanimated).
 
 ## Brand files
 
 `assets/brand/`: the mark, the apricot store icon (512, no alpha), adaptive
 foreground and monochrome layers (432), the 24 dp notification glyph (white,
-coloured in code with `0xFFFFB38A`), the wordmark in two versions and the 1200x600
+coloured in code with `0xFFFF8A4C`), the wordmark in two versions and the 1200x600
 banner with its bottom-left 300x300 corner left empty.
 
-Splash: window background `#2A1F15`, icon background `#FFB38A`, the adaptive
+Splash: window background `#0B0D10`, icon background `#FF8A4C`, the adaptive
 foreground as the icon.
 
 ## Copy

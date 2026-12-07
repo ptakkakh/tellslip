@@ -19,6 +19,12 @@ Nothing released yet. The first beta, 0.1.0, is planned for 11 December 2026.
   of the receipt before it asks about notifications, and says what happens when
   you make the insiders sell.
 - The receipt links to the sale on Solana Explorer.
+- A new look: a near-black screen with one orange accent, Inter for text and
+  DM Mono for addresses. The main screen opens with what is guarded now and
+  its state, then your tokens on a dark sheet. The receipt is a printed slip
+  whose amount counts up. Buttons give under your finger, lists come in row by
+  row and loading rows show their shape.
+- A screen with every receipt this phone has shown.
 - The practice desk runs on a hosted devnet keeper, so practice works without
   anything running on your computer.
 

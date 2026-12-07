@@ -40,7 +40,7 @@ describe('short', () => {
 
 describe('theme', () => {
   it('names colours after state, with the palette from docs/design.md', () => {
-    expect(color).toMatchObject({ bg: '#2A1F15', brand: '#FFB38A', armed: '#FFB020', safe: '#2FD4A3', tripped: '#FF5C4D' })
+    expect(color).toMatchObject({ bg: '#0B0D10', brand: '#FF8A4C', armed: '#FFC53D', safe: '#2EE6A8', tripped: '#FF4D5E' })
   })
 })
 

@@ -1,27 +1,30 @@
 // Tokens from docs/design.md. Named after state, never primary or accent.
 export const color = {
-  bg: '#2A1F15',
-  surface: '#352819',
-  raised: '#41321F',
-  line: '#4A3826',
-  brand: '#FFB38A',
-  inkOnBrand: '#2B1D10',
-  armed: '#FFB020',
-  safe: '#2FD4A3',
-  tripped: '#FF5C4D',
-  text: '#F3EDE2',
-  text2: '#F2DDB4',
-  muted: '#B8A68C',
+  bg: '#0B0D10',
+  surface: '#14171C',
+  raised: '#1C2128',
+  line: '#262C35',
+  brand: '#FF8A4C',
+  /** The status belt under the orange block. */
+  brandDeep: '#E8733A',
+  inkOnBrand: '#1A0D05',
+  armed: '#FFC53D',
+  safe: '#2EE6A8',
+  tripped: '#FF4D5E',
+  text: '#F2F4F7',
+  text2: '#A6AEBB',
+  muted: '#6B7480',
 } as const
 
 export const font = {
-  head: 'Archivo_700Bold',
-  amount: 'Archivo_600SemiBold',
-  body: 'AtkinsonHyperlegibleNext_400Regular',
-  bodyBold: 'AtkinsonHyperlegibleNext_700Bold',
-  mono: 'AtkinsonHyperlegibleMono_400Regular',
+  head: 'Inter_700Bold',
+  amount: 'Inter_700Bold',
+  body: 'Inter_400Regular',
+  bodyMedium: 'Inter_500Medium',
+  bodyBold: 'Inter_600SemiBold',
+  mono: 'DMMono_400Regular',
 } as const
 
 export const space = { xs: 4, s: 8, m: 16, l: 24, xl: 32 } as const
 
-export const radius = { s: 10, m: 14, l: 18 } as const
+export const radius = { s: 8, m: 10, l: 14, sheet: 22 } as const

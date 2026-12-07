@@ -2,7 +2,7 @@ import { type Address, getBase64Decoder } from '@solana/kit'
 import { CLASS_EARLY, CLASS_INSIDER, type Guard, STATUS_ARMED, STATUS_TRIPPED } from '@tellslip/sdk'
 import { describe, expect, it } from 'vitest'
 
-import { changeBps, daysLeft, progress, ruleLines, summary, watchedNow } from '../src/tellslip/watch'
+import { changeBps, daysLeft, headline, progress, ruleLines, soonestDays, summary, watchedNow } from '../src/tellslip/watch'
 
 const A = 'So11111111111111111111111111111111111111112' as Address
 const w = (cls: number, baseline: bigint) => ({ account: A, class: cls, baseline })
@@ -85,6 +85,25 @@ describe('summary', () => {
     expect(summary([guard(STATUS_ARMED, 2), guard(STATUS_ARMED, 3)])).toBe('2 guards armed, watching 5 wallets')
     expect(summary([guard(STATUS_ARMED, 2), guard(STATUS_TRIPPED, 3)])).toBe('A guard is selling')
     expect(summary([guard(STATUS_TRIPPED, 2), guard(STATUS_TRIPPED, 3)])).toBe('2 guards are selling')
+  })
+})
+
+describe('headline', () => {
+  const coin = (mint: string, amount: bigint, expiresAt = 0n) => ({ mint, amount, expiresAt }) as unknown as Guard
+  const sym = (m: string) => (m === 'M1' ? 'PRAC' : 'OTHER')
+  const fmt = (v: bigint) => `#${v}`
+  it('sums the armed amount on one coin', () => {
+    expect(headline([coin('M1', 5n), coin('M1', 7n)], sym as never, fmt)).toEqual({ amount: '#12', unit: 'PRAC' })
+    expect(headline([coin('M2', 3n)], sym as never, fmt)).toEqual({ amount: '#3', unit: 'OTHER' })
+  })
+  it('counts guards across coins, and says zero without any', () => {
+    expect(headline([coin('M1', 5n), coin('M2', 7n)], sym as never, fmt)).toEqual({ amount: '2', unit: 'guards' })
+    expect(headline([], sym as never, fmt)).toEqual({ amount: '0', unit: 'tokens' })
+  })
+  it('gives the days until the first guard expires', () => {
+    expect(soonestDays([], 0)).toBeNull()
+    expect(soonestDays([coin('M1', 1n, 86_400n * 9n), coin('M1', 1n, 86_400n * 4n)], 0)).toBe(4)
+    expect(soonestDays([coin('M1', 1n, BigInt(Math.floor(Date.now() / 1000) + 86_400 * 2 + 60))])).toBe(2)
   })
 })
 

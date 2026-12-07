@@ -23,7 +23,7 @@ export async function setUpNotifications(): Promise<void> {
     importance: AndroidImportance.HIGH,
     lockscreenVisibility: AndroidNotificationVisibility.PUBLIC,
     vibrationPattern: [0, 120, 80, 120],
-    lightColor: '#FFB38A',
+    lightColor: '#FF8A4C',
   })
   await Notifications.setNotificationCategoryAsync(ARMED_CATEGORY, [
     { identifier: REVOKE_ACTION, buttonTitle: 'Revoke all', options: { opensAppToForeground: true } },
@@ -46,7 +46,7 @@ export async function answerPrimer(allow: boolean): Promise<boolean> {
 type Content = { title: string; body: string; sticky?: boolean; categoryIdentifier?: string; data?: Record<string, string> }
 
 function show(identifier: string, content: Content): Promise<string> {
-  return Notifications.scheduleNotificationAsync({ identifier, content: { color: '#FFB38A', ...content }, trigger: { channelId: CHANNEL } })
+  return Notifications.scheduleNotificationAsync({ identifier, content: { color: '#FF8A4C', ...content }, trigger: { channelId: CHANNEL } })
 }
 
 /** The guard's notification while it is armed, with "Revoke all". */
