@@ -55,7 +55,6 @@ jobs:
           TELLSLIP_KEY_PASSWORD: ${{ secrets.TELLSLIP_KEY_PASSWORD }}
           # Public addresses only; the app holds no keys.
           EXPO_PUBLIC_WORKER_URL: ${{ vars.WORKER_URL }}
-          EXPO_PUBLIC_MAINNET_GUARDS: ${{ vars.MAINNET_GUARDS }}
         run: |
           npx -y npm@11 ci --no-audit --no-fund
           npx expo prebuild -p android --no-install

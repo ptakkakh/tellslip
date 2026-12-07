@@ -5,3 +5,12 @@ What changed in each version, newest first, in words for testers.
 ## Unreleased
 
 Nothing released yet. The first beta, 0.1.0, is planned for 11 December 2026.
+
+- Practice with your own wallet: when a wallet set to devnet is connected, the
+  practice coin goes to it, the wallet signs the arm and "Revoke all", and the
+  proceeds land in it.
+- Your bags and guards are read from devnet, where the beta runs.
+- The receipt shows the seconds between the insiders' sale and yours on devnet
+  too.
+- A wallet that switched accounts gets a clear message instead of a failed
+  transaction.

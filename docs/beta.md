@@ -1,13 +1,15 @@
 # Beta
 
 What testers do, what they need and how to tell us what happened. The beta
-runs on Solana devnet with practice coins: no wallet, no SOL, no real money.
+runs on Solana devnet with practice coins and no real money.
 
 ## What you need
 
 - An Android phone (a Seeker or any other). We test on Android 14 and 16.
 - About five minutes.
-- Nothing else. The practice makes its own devnet key inside the app.
+- Optional: a wallet app set to devnet. Connected, it holds the practice coin
+  and signs the guard, the way it would with a real coin. Without one, the
+  practice makes its own devnet key inside the app.
 
 ## Install
 
@@ -28,6 +30,8 @@ browser or file manager you opened it with.
    borrows a practice coin and shows who it would watch. Tap "Next", read
    "What you will see in your wallet", then "Arm". When you are ready, tap
    "Make the insiders sell": the guard trips and sells your practice tokens.
+   With a wallet connected, the wallet asks you to sign the arm, and the
+   proceeds land in it.
 2. **The receipt.** Read it: what you got, what you would have got if you had
    held, and the seconds between their sale and yours, measured on chain.
 3. **The lock screen.** Arm again, lock the phone and wait. The receipt

@@ -20,8 +20,10 @@ jedną zgodą w portfelu. Gdy te portfele zaczynają sprzedawać, program sprzed
 uzbrojoną kwotę, za co najmniej 94% uczciwej ceny, i wypłaca tylko na Twoje
 konto.
 
-Beta działa na devnecie Solany z monetami ćwiczebnymi. Nie potrzebuje portfela
-ani SOL.
+Beta działa na devnecie Solany z monetami ćwiczebnymi, bez prawdziwych
+pieniędzy. Portfel ustawiony na devnet jest opcjonalny: podłączony trzyma
+monetę ćwiczebną i podpisuje strażnika, a bez niego aplikacja podpisuje
+własnym kluczem devnet.
 
 ## Jak to działa
 

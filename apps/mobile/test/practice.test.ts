@@ -7,12 +7,13 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 const mocks = vi.hoisted(() => ({
   worker: vi.fn(),
   sendLocal: vi.fn(async () => 'armSig'),
+  sendWithWallet: vi.fn(async () => 'walletSig'),
   armInstruction: vi.fn(async (a: unknown) => ({ arm: a })),
   readPool: vi.fn(),
   rpc: null as unknown,
 }))
 vi.mock('../src/tellslip/worker', () => ({ worker: mocks.worker }))
-vi.mock('../src/tellslip/send', () => ({ sendLocal: mocks.sendLocal }))
+vi.mock('../src/tellslip/send', () => ({ sendLocal: mocks.sendLocal, sendWithWallet: mocks.sendWithWallet }))
 vi.mock('../src/tellslip/rpc', () => ({ rpcFor: (c: string) => (expect(c).toBe('devnet'), mocks.rpc) }))
 vi.mock('@tellslip/sdk', async (orig) => ({
   ...(await orig<typeof import('@tellslip/sdk')>()),
@@ -21,7 +22,7 @@ vi.mock('@tellslip/sdk', async (orig) => ({
   readPool: mocks.readPool,
 }))
 
-import { arm, dump, follow, lease, sessionKey, type Lease } from '../src/tellslip/practice'
+import { POLL_MS, arm, dump, follow, lease, ownerOf, practiceMints, sendAs, sessionKey, type Lease } from '../src/tellslip/practice'
 import { storage } from '../src/tellslip/storage'
 
 const addr = async () => (await generateKeyPairSigner()).address
@@ -33,9 +34,9 @@ const token = (amount: bigint) => {
 
 /** Devnet accounts by address; a function is read on every call. */
 let accounts: Map<string, Uint8Array | null | (() => Uint8Array | null)>
-let sigs: { signature: string; blockTime: bigint | null }[]
+let sigs: { signature: string; blockTime: bigint | null; slot: bigint }[]
 let statusSlot: bigint | null
-let blockTime: () => Promise<bigint>
+let blockTime: (slot: bigint) => Promise<bigint>
 let asked: { method: string; args: unknown[] }[]
 
 beforeEach(() => {
@@ -53,12 +54,13 @@ beforeEach(() => {
         return { value: d ? { data: [getBase64Decoder().decode(d), 'base64'] } : null }
       }),
     getSignaturesForAddress: (a: string, o: unknown) => call('getSignaturesForAddress', [a, o], () => sigs),
-    getSignatureStatuses: (s: unknown) => call('getSignatureStatuses', [s], () => ({ value: [statusSlot === null ? null : { slot: statusSlot }] })),
-    getBlockTime: (s: bigint) => call('getBlockTime', [s], () => blockTime()),
+    getSignatureStatuses: (s: unknown, o: unknown) => call('getSignatureStatuses', [s, o], () => ({ value: [statusSlot === null ? null : { slot: statusSlot }] })),
+    getBlockTime: (s: bigint) => call('getBlockTime', [s], () => blockTime(s)),
   }
   mocks.worker.mockReset()
   mocks.armInstruction.mockClear()
   mocks.sendLocal.mockClear()
+  mocks.sendWithWallet.mockClear()
   mocks.readPool.mockReset()
   storage.clearAll()
 })
@@ -82,10 +84,17 @@ describe('sessionKey', () => {
 })
 
 describe('the Worker calls', () => {
-  it('leases a coin for the owner', async () => {
+  it('leases a coin for the owner and remembers each practice mint once', async () => {
+    expect(practiceMints()).toEqual([])
     mocks.worker.mockResolvedValue({ mint: 'm' })
     expect(await lease('owner' as Address)).toEqual({ mint: 'm' })
     expect(mocks.worker).toHaveBeenCalledWith('/v1/practice/lease', { body: { owner: 'owner' } })
+    expect(practiceMints()).toEqual(['m'])
+    await lease('owner' as Address)
+    mocks.worker.mockResolvedValue({ mint: 'n' })
+    await lease('owner' as Address)
+    expect(practiceMints()).toEqual(['m', 'n'])
+    expect(JSON.parse(storage.getString('practice-mints')!)).toEqual(['m', 'n'])
   })
 
   it('asks for the first part of the dump by default, and the rest when told', async () => {
@@ -107,7 +116,7 @@ describe('arm', () => {
     const owner = await generateKeyPairSigner()
     const l = await newLease()
     accounts.set(l.watch, new Uint8Array([9, 8]))
-    expect(await arm(owner, l)).toBe('armSig')
+    expect(await arm(owner, l, sendAs(owner))).toBe('armSig')
     expect(mocks.armInstruction).toHaveBeenCalledWith({
       owner,
       watchAddress: l.watch,
@@ -124,8 +133,33 @@ describe('arm', () => {
   })
 
   it('refuses before the pool is ready', async () => {
-    await expect(arm(await generateKeyPairSigner(), await newLease())).rejects.toThrow('The practice pool is not ready')
+    const send = vi.fn()
+    await expect(arm(await generateKeyPairSigner(), await newLease(), send)).rejects.toThrow('The practice pool is not ready')
+    expect(send).not.toHaveBeenCalled()
+  })
+})
+
+describe('ownerOf', () => {
+  it('signs with the connected wallet and sends through devnet', async () => {
+    const address = await addr()
+    const sign = vi.fn()
+    const o = await ownerOf({ address, sign })
+    expect(o.wallet).toBe(true)
+    expect(o.signer.address).toBe(address)
+    expect(storage.getString('practice-seed')).toBeUndefined()
+    const ix = { programAddress: address, accounts: [], data: new Uint8Array() }
+    expect(await o.send([ix])).toBe('walletSig')
+    expect(mocks.sendWithWallet).toHaveBeenCalledWith(mocks.rpc, o.signer, [ix], sign)
     expect(mocks.sendLocal).not.toHaveBeenCalled()
+  })
+
+  it('falls back to the session key without a wallet', async () => {
+    const o = await ownerOf()
+    expect(o.wallet).toBe(false)
+    expect(o.signer.address).toBe((await sessionKey()).address)
+    expect(await o.send([])).toBe('armSig')
+    expect(mocks.sendLocal).toHaveBeenCalledWith(mocks.rpc, o.signer, [])
+    expect(mocks.sendWithWallet).not.toHaveBeenCalled()
   })
 })
 
@@ -191,7 +225,7 @@ describe('follow', () => {
     accounts.set(quoteVault, token(9_000n))
     mocks.readPool.mockReturnValue({ a: { mint: l.mint, vault: baseVault, adjust: 0n }, b: { mint: l.quoteMint, vault: quoteVault, adjust: 0n } })
     mocks.worker.mockRejectedValue(new Error('gone'))
-    sigs = [{ signature: 'saleSig', blockTime: 1_012n }]
+    sigs = [{ signature: 'saleSig', blockTime: 1_012n, slot: 70n }]
     const phases: string[] = []
     const p = follow(owner, l, ['d1', 'd2'], (ph) => {
       phases.push(ph)
@@ -203,8 +237,8 @@ describe('follow', () => {
     })
     expect(phases).toEqual(['tripped', 'sold'])
     expect(mocks.worker).toHaveBeenCalledWith('/v1/practice/dump', { method: 'POST', body: { stage: 'rest' } })
-    expect(asked.find((a) => a.method === 'getSignatureStatuses')!.args).toEqual([['d2']])
-    expect(asked.find((a) => a.method === 'getBlockTime')!.args).toEqual([55n])
+    expect(asked.find((a) => a.method === 'getSignatureStatuses')!.args).toEqual([['d2'], { searchTransactionHistory: true }])
+    expect(asked.filter((a) => a.method === 'getBlockTime').map((a) => a.args)).toEqual([[55n]])
     expect(asked.find((a) => a.method === 'getSignaturesForAddress')!.args).toEqual([l.ownerQuoteAccount, { limit: 1, commitment: 'confirmed' }])
     expect(asked.filter((a) => a.method === 'getAccountInfo').every((a) => (a.args[1] as { commitment: string }).commitment === 'confirmed')).toBe(true)
   })
@@ -242,11 +276,22 @@ describe('follow', () => {
     mocks.worker.mockResolvedValue({ signatures: [] })
 
     await scene(l, owner, [])
-    sigs = [{ signature: 's', blockTime: null }]
+    sigs = [{ signature: 's', blockTime: null, slot: 70n }]
+    blockTime = async (slot) => {
+      if (slot === 70n) throw new Error('no block')
+      return 1_000n
+    }
     expect(await run(follow(owner, l, ['d'], () => {}))).toMatchObject({ v: { seconds: null, saleSignature: 's', ifHeld: 0n } })
 
+    // Without the sale's block time, the time of its slot.
     await scene(l, owner, [])
-    sigs = [{ signature: 's', blockTime: 1_010n }]
+    asked = []
+    blockTime = async (slot) => (slot === 70n ? 1_020n : 1_000n)
+    expect(await run(follow(owner, l, ['d'], () => {}))).toMatchObject({ v: { seconds: 20 } })
+    expect(asked.filter((a) => a.method === 'getBlockTime').map((a) => a.args)).toEqual([[70n], [55n]])
+
+    await scene(l, owner, [])
+    sigs = [{ signature: 's', blockTime: 1_010n, slot: 70n }]
     statusSlot = null
     expect(await run(follow(owner, l, ['d'], () => {}))).toMatchObject({ v: { seconds: null } })
 
@@ -262,14 +307,15 @@ describe('follow', () => {
     expect(await run(follow(owner, l, ['d'], () => {}))).toMatchObject({ v: { seconds: 6 } })
   })
 
-  it('polls every second and gives up when no sale comes in time', async () => {
+  it('polls every two seconds and gives up when no sale comes in time', async () => {
     vi.useFakeTimers({ toFake: ['setTimeout', 'Date'] })
     const owner = await addr()
     const l = await newLease()
     const guard = await scene(l, owner, [])
     accounts.set(guard, guardBytes(STATUS_ARMED))
     const phases: string[] = []
-    const r = await run(follow(owner, l, [], (p) => phases.push(p), 3_000))
+    expect(POLL_MS).toBe(2_000)
+    const r = await run(follow(owner, l, [], (p) => phases.push(p), 6_000))
     expect(r).toEqual({ e: new Error('No sale in time') })
     expect(phases).toEqual([])
     expect(asked.filter((a) => a.method === 'getAccountInfo' && a.args[0] === guard)).toHaveLength(3)
@@ -284,6 +330,6 @@ describe('follow', () => {
     accounts.set(guard, guardBytes(STATUS_ARMED))
     const r = await run(follow(owner, l, [], () => {}))
     expect(r).toEqual({ e: new Error('No sale in time') })
-    expect(asked.filter((a) => a.args[0] === guard)).toHaveLength(180)
+    expect(asked.filter((a) => a.args[0] === guard)).toHaveLength(90)
   })
 })

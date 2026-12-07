@@ -20,8 +20,9 @@ approval in your wallet. When those wallets start selling, the program sells
 the amount you armed, at no less than 94% of the fair price, and pays only
 your own account.
 
-The beta runs on Solana devnet with practice coins. It needs no wallet and no
-SOL.
+The beta runs on Solana devnet with practice coins and no real money. A wallet
+set to devnet is optional: connected, it holds the practice coin and signs the
+guard; without one, the app signs with a devnet key of its own.
 
 ## How it works
 

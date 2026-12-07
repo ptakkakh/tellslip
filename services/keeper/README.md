@@ -34,7 +34,7 @@ not landed after a minute is decided again.
 With `PRACTICE_COINS_DIR` and `PRACTICE_SECRET` set, the devnet keeper also
 answers `POST /practice/lease` and `POST /practice/dump` for the Worker. A
 lease tops the coin's insiders back up, buys its pool back to the opening
-price, gives the session key 100,000 tokens and enough SOL for the arm, and
+price, gives the owner (the app's session key or the connected wallet) 100,000 tokens and enough SOL for the arm, and
 returns what the app needs to arm. Coins are reused because a new CPMM pool
 costs 0.15 SOL on devnet. With `CANARY_EVERY_MS` it runs a whole practice
 guard on itself on that schedule and shows the result on `/status`. Both

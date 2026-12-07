@@ -1,7 +1,17 @@
-// Practice on devnet with a session key kept on this phone: no wallet, no
-// real money. The Worker lends a practice coin; after arming, the coin's
-// insiders dump on request and the keeper sells the guard.
-import { type Address, type KeyPairSigner, address, createKeyPairSignerFromPrivateKeyBytes, getBase64Encoder } from '@solana/kit'
+// Practice on devnet, with the connected wallet or, without one, a session key
+// kept on this phone: no real money either way. The Worker lends a practice
+// coin; after arming, the coin's insiders dump on request and the keeper sells
+// the guard.
+import {
+  type Address,
+  type Instruction,
+  type KeyPairSigner,
+  type TransactionSigner,
+  address,
+  createKeyPairSignerFromPrivateKeyBytes,
+  createNoopSigner,
+  getBase64Encoder,
+} from '@solana/kit'
 import {
   STATUS_TRIPPED,
   TOKEN_PROGRAM,
@@ -16,7 +26,7 @@ import {
 } from '@tellslip/sdk'
 
 import { rpcFor } from './rpc'
-import { sendLocal } from './send'
+import { type SignTransactions, sendLocal, sendWithWallet } from './send'
 import { storage } from './storage'
 import { worker } from './worker'
 
@@ -64,10 +74,21 @@ async function account(a: Address): Promise<Uint8Array | null> {
 }
 
 export async function lease(owner: Address): Promise<Lease> {
-  return worker<Lease>('/v1/practice/lease', { body: { owner } })
+  const l = await worker<Lease>('/v1/practice/lease', { body: { owner } })
+  const known = practiceMints()
+  if (!known.includes(l.mint)) storage.set('practice-mints', JSON.stringify([...known, l.mint]))
+  return l
 }
 
-export async function arm(owner: KeyPairSigner, l: Lease): Promise<string> {
+/** Practice coins this phone has been lent, so the bags list can tell them apart. */
+export function practiceMints(): string[] {
+  return JSON.parse(storage.getString('practice-mints') ?? '[]') as string[]
+}
+
+/** Sends the instructions signed by the owner: the session key or the wallet. */
+export type Send = (ixs: Instruction[]) => Promise<string>
+
+export async function arm(owner: TransactionSigner, l: Lease, send: Send): Promise<string> {
   const watchData = await account(l.watch)
   if (!watchData) throw new Error('The practice pool is not ready')
   const ix = await armInstruction({
@@ -81,7 +102,22 @@ export async function arm(owner: KeyPairSigner, l: Lease): Promise<string> {
     tokenProgram: TOKEN_PROGRAM,
     quoteTokenProgram: TOKEN_PROGRAM,
   })
-  return sendLocal(rpc(), owner, [ix])
+  return send([ix])
+}
+
+/** The session key's sender. */
+export const sendAs = (owner: KeyPairSigner): Send => (ixs) => sendLocal(rpc(), owner, ixs)
+
+export type Owner = { signer: TransactionSigner; send: Send; wallet: boolean }
+
+/** The connected wallet signs when there is one; otherwise the session key. */
+export async function ownerOf(wallet?: { address: Address; sign: SignTransactions }): Promise<Owner> {
+  if (wallet) {
+    const signer = createNoopSigner(wallet.address)
+    return { signer, send: (ixs) => sendWithWallet(rpc(), signer, ixs, wallet.sign), wallet: true }
+  }
+  const key = await sessionKey()
+  return { signer: key, send: sendAs(key), wallet: false }
 }
 
 export async function dump(stage: 'start' | 'rest' = 'start'): Promise<string[]> {
@@ -90,6 +126,12 @@ export async function dump(stage: 'start' | 'rest' = 'start'): Promise<string[]>
 }
 
 export type Phase = 'armed' | 'tripped' | 'sold'
+
+/**
+ * Between reads of the guard. The keeper checks every 3 seconds, and the
+ * Worker allows 120 RPC calls a minute per install, arming included.
+ */
+export const POLL_MS = 2_000
 
 /** Follows the guard until it is sold, reporting each phase. */
 export async function follow(owner: Address, l: Lease, dumpSigs: string[], onPhase: (p: Phase) => void, timeoutMs = 180_000): Promise<Receipt> {
@@ -103,7 +145,7 @@ export async function follow(owner: Address, l: Lease, dumpSigs: string[], onPha
     if (!g) break
     const phase: Phase = getGuardDecoder().decode(g).status === STATUS_TRIPPED ? 'tripped' : 'armed'
     if (phase !== last) onPhase((last = phase))
-    await new Promise((r) => setTimeout(r, 1000))
+    await new Promise((r) => setTimeout(r, POLL_MS))
   }
   if (Date.now() >= end) throw new Error('No sale in time')
   onPhase('sold')
@@ -125,11 +167,14 @@ export async function follow(owner: Address, l: Lease, dumpSigs: string[], onPha
   const sigs = await rpc().getSignaturesForAddress(l.ownerQuoteAccount, { limit: 1, commitment: 'confirmed' }).send()
   const sale = sigs[0] ?? null
   let seconds: number | null = null
-  if (sale?.blockTime && dumpSigs.length) {
-    const st = await rpc().getSignatureStatuses([dumpSigs[dumpSigs.length - 1] as never]).send()
+  if (sale && dumpSigs.length) {
+    // A fresh signature may come without its block time; the slot has one.
+    const time = (slot: bigint) => rpc().getBlockTime(slot).send().catch(() => null)
+    const sold = sale.blockTime ?? (await time(sale.slot))
+    const st = await rpc().getSignatureStatuses([dumpSigs[dumpSigs.length - 1] as never], { searchTransactionHistory: true }).send()
     const slot = st.value[0]?.slot
-    const t = slot ? await rpc().getBlockTime(slot).send().catch(() => null) : null
-    if (t !== null && t !== undefined) seconds = Number(sale.blockTime) - Number(t)
+    const t = slot ? await time(slot) : null
+    if (sold !== null && t !== null) seconds = Number(sold) - Number(t)
   }
   return { mint: l.mint, amount, proceeds, ifHeld, saleSignature: sale?.signature ?? null, seconds, cluster: 'devnet' }
 }

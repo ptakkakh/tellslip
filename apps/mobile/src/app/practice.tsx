@@ -1,17 +1,18 @@
-// Practice guard on devnet: a practice coin, the sheet, what the wallet would
-// show, arming with a session key on this phone, the insiders' dump, and the
-// sale by the keeper.
+// Practice guard on devnet: a practice coin, the sheet, what the wallet will
+// show, arming (signed by the connected wallet, or by a session key on this
+// phone without one), the insiders' dump, and the sale by the keeper.
+import { useMobileWallet } from '@wallet-ui/react-native-kit'
 import { router } from 'expo-router'
 import { useRef, useState } from 'react'
 import { Alert, ScrollView, StyleSheet, View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { CLASS_INSIDER } from '@tellslip/sdk'
 
-import { units } from '@/tellslip/format'
+import { short, units } from '@/tellslip/format'
 import { guardsOf, revokeAll } from '@/tellslip/guards'
-import { type Lease, type Phase, arm, dump, follow, lease, sessionKey } from '@/tellslip/practice'
+import { type Lease, type Owner, type Phase, arm, dump, follow, lease, ownerOf } from '@/tellslip/practice'
 import { rpcFor } from '@/tellslip/rpc'
-import { sendLocal } from '@/tellslip/send'
+import type { SignTransactions } from '@/tellslip/send'
 import { color, font, space } from '@/tellslip/theme'
 import { Amount, Body, Button, Heading, Muted, Row } from '@/tellslip/ui'
 
@@ -22,7 +23,10 @@ export default function Practice() {
   const [step, setStep] = useState<Step>('intro')
   const [busy, setBusy] = useState(false)
   const [l, setLease] = useState<Lease | null>(null)
-  const owner = useRef<Awaited<ReturnType<typeof sessionKey>> | null>(null)
+  const owner = useRef<Owner | null>(null)
+  const wallet = useMobileWallet()
+  const connected = wallet.account?.address
+  const ownerNow = () => ownerOf(connected ? { address: connected, sign: wallet.signTransactions as SignTransactions } : undefined)
 
   const run = async (f: () => Promise<void>) => {
     setBusy(true)
@@ -47,6 +51,11 @@ export default function Practice() {
           <>
             <Heading>Practice guard</Heading>
             <Body>You get a practice coin on devnet. You arm a guard on it, then make its insiders sell and watch the guard get you out.</Body>
+            <Muted>
+              {connected
+                ? `The coin goes to your wallet ${short(connected)}, and your wallet signs the guard.`
+                : 'No wallet connected: a key kept on this phone signs instead.'}
+            </Muted>
           </>
         )}
         {step === 'sheet' && l && (
@@ -102,8 +111,8 @@ export default function Practice() {
           busy={busy}
           onPress={() =>
             run(async () => {
-              owner.current = await sessionKey()
-              setLease(await lease(owner.current.address))
+              owner.current = await ownerNow()
+              setLease(await lease(owner.current.signer.address))
               setStep('sheet')
             })
           }
@@ -116,7 +125,7 @@ export default function Practice() {
           busy={busy}
           onPress={() =>
             run(async () => {
-              await arm(owner.current!, l!)
+              await arm(owner.current!.signer, l!, owner.current!.send)
               setStep('armed')
             })
           }
@@ -131,7 +140,7 @@ export default function Practice() {
               const sigs = await dump()
               setStep('tripped')
               const onPhase = (p: Phase) => p === 'sold' && setStep('selling')
-              const r = await follow(owner.current!.address, l!, sigs, onPhase)
+              const r = await follow(owner.current!.signer.address, l!, sigs, onPhase)
               router.replace({
                 pathname: '/receipt',
                 params: {
@@ -152,10 +161,9 @@ export default function Practice() {
         kind="danger"
         onPress={() =>
           run(async () => {
-            const key = owner.current ?? (await sessionKey())
-            const rpc = rpcFor('devnet')
-            const gs = await guardsOf(rpc, key.address)
-            if (gs.length) await sendLocal(rpc, key, [await revokeAll(key, gs)])
+            const o = owner.current ?? (await ownerNow())
+            const gs = await guardsOf(rpcFor('devnet'), o.signer.address)
+            if (gs.length) await o.send([await revokeAll(o.signer, gs)])
             setStep('intro')
             setLease(null)
           })

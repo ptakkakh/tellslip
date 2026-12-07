@@ -1,16 +1,7 @@
-// The one main screen: your bags, each with its protection state, and
-// "Revoke all" always in reach.
+// The one main screen: your bags on devnet (the beta runs there for now), each
+// with its protection state, and "Revoke all" always in reach.
 import { useQuery } from '@tanstack/react-query'
-import {
-  type Address,
-  address,
-  appendTransactionMessageInstructions,
-  createTransactionMessage,
-  pipe,
-  setTransactionMessageFeePayerSigner,
-  setTransactionMessageLifetimeUsingBlockhash,
-  signAndSendTransactionMessageWithSigners,
-} from '@solana/kit'
+import { type Address, address } from '@solana/kit'
 import { useMobileWallet } from '@wallet-ui/react-native-kit'
 import { router } from 'expo-router'
 import { useState } from 'react'
@@ -20,15 +11,17 @@ import { STATUS_TRIPPED, TOKEN_2022_PROGRAM, TOKEN_PROGRAM } from '@tellslip/sdk
 
 import { units, short } from '@/tellslip/format'
 import { guardsOf, revokeAll } from '@/tellslip/guards'
-import { rpcFor } from '@/tellslip/rpc'
+import { ownerOf, practiceMints } from '@/tellslip/practice'
+import { type Cluster, rpcFor } from '@/tellslip/rpc'
+import type { SignTransactions } from '@/tellslip/send'
 import { color, space } from '@/tellslip/theme'
 import { Body, Button, Card, Heading, Mono, Muted } from '@/tellslip/ui'
 
-const MAINNET_GUARDS = process.env.EXPO_PUBLIC_MAINNET_GUARDS === '1'
+const CLUSTER: Cluster = 'devnet'
 type Bag = { mint: Address; amount: bigint; decimals: number }
 
 async function bagsOf(owner: Address): Promise<Bag[]> {
-  const rpc = rpcFor('mainnet')
+  const rpc = rpcFor(CLUSTER)
   const lists = await Promise.all(
     [TOKEN_PROGRAM, TOKEN_2022_PROGRAM].map((programId) =>
       rpc.getTokenAccountsByOwner(owner, { programId }, { encoding: 'jsonParsed', commitment: 'confirmed' }).send(),
@@ -48,27 +41,18 @@ export default function Bags() {
   const owner = wallet.account?.address
   const [revoking, setRevoking] = useState(false)
   const bags = useQuery({ queryKey: ['bags', owner], queryFn: () => bagsOf(owner!), enabled: !!owner })
-  const guards = useQuery({ queryKey: ['guards', owner], queryFn: () => guardsOf(rpcFor('mainnet'), owner!), enabled: !!owner })
+  const guards = useQuery({ queryKey: ['guards', owner], queryFn: () => guardsOf(rpcFor(CLUSTER), owner!), enabled: !!owner })
   const guardOf = (mint: Address) => guards.data?.find((g) => g.guard.mint === mint)?.guard
 
   async function onRevokeAll() {
     if (!owner || !guards.data?.length) {
-      Alert.alert('Nothing to revoke', 'You have no armed guard on mainnet.')
+      Alert.alert('Nothing to revoke', 'You have no armed guard.')
       return
     }
     setRevoking(true)
     try {
-      const { value } = await rpcFor('mainnet').getLatestBlockhash({ commitment: 'confirmed' }).send()
-      const signer = wallet.getTransactionSigner(owner, 0n)
-      const ix = await revokeAll(signer, guards.data)
-      await signAndSendTransactionMessageWithSigners(
-        pipe(
-          createTransactionMessage({ version: 0 }),
-          (m) => setTransactionMessageFeePayerSigner(signer, m),
-          (m) => setTransactionMessageLifetimeUsingBlockhash(value, m),
-          (m) => appendTransactionMessageInstructions([ix], m),
-        ),
-      )
+      const o = await ownerOf({ address: owner, sign: wallet.signTransactions as SignTransactions })
+      await o.send([await revokeAll(o.signer, guards.data)])
       await guards.refetch()
     } catch (e) {
       Alert.alert('Revoke all did not go through', e instanceof Error ? e.message : String(e))
@@ -104,7 +88,8 @@ export default function Bags() {
           ListEmptyComponent={<Muted>{bags.isLoading ? 'Reading your tokens…' : bags.error ? 'Could not read your tokens.' : 'No tokens in this wallet.'}</Muted>}
           renderItem={({ item }) => {
             const g = guardOf(item.mint)
-            const state = g ? (g.status === STATUS_TRIPPED ? 'Selling' : 'Armed') : MAINNET_GUARDS ? 'Not guarded' : 'Guards on mainnet open with the beta'
+            const practice = practiceMints().includes(item.mint)
+            const state = g ? (g.status === STATUS_TRIPPED ? 'Selling' : 'Armed') : practice ? 'Practice coin, not guarded' : 'Guards on other coins open with mainnet'
             return (
               <Card style={st.bag}>
                 <View style={{ flex: 1, gap: 2 }}>
@@ -115,7 +100,7 @@ export default function Bags() {
                 <Switch
                   accessibilityLabel={`Guard ${short(item.mint)}`}
                   value={!!g}
-                  disabled={!MAINNET_GUARDS && !g}
+                  disabled={!practice && !g}
                   trackColor={{ true: color.armed, false: color.line }}
                   thumbColor={color.text}
                   onValueChange={() => router.push({ pathname: '/practice' })}
