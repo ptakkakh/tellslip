@@ -13,6 +13,7 @@ import {
   getBase64Encoder,
 } from '@solana/kit'
 import {
+  CLASS_INSIDER,
   STATUS_TRIPPED,
   TOKEN_PROGRAM,
   amountOut,
@@ -22,6 +23,7 @@ import {
   getConfigDecoder,
   getGuardDecoder,
   getWatchDecoder,
+  priceAfterBps,
   readPool,
   reserves,
   tokenAmount,
@@ -73,6 +75,28 @@ export async function sessionKey(): Promise<KeyPairSigner> {
 async function account(a: Address): Promise<Uint8Array | null> {
   const { value } = await rpc().getAccountInfo(a, { encoding: 'base64', commitment: 'confirmed' }).send()
   return value ? new Uint8Array(b64.encode(value.data[0])) : null
+}
+
+/** The pool's base and quote reserves now, missing vaults counting as empty. */
+async function poolReserves(l: Lease, poolData: Uint8Array): Promise<{ base: bigint; quote: bigint }> {
+  const pool = readPool(poolData)
+  const quoteIsA = pool.a.mint === l.quoteMint
+  const [baseVault, quoteVault] = quoteIsA ? [pool.b.vault, pool.a.vault] : [pool.a.vault, pool.b.vault]
+  const [bv, qv] = await Promise.all([account(baseVault), account(quoteVault)])
+  return reserves(pool, quoteIsA, bv ? tokenAmount(bv) : 0n, qv ? tokenAmount(qv) : 0n)
+}
+
+/**
+ * The share of today's price, in bps, left if the leased coin's insiders sold
+ * all they hold in one sale: the program's one-shot gate refuses to arm below
+ * half. Null when the pool cannot be read.
+ */
+export async function oneShot(l: Lease): Promise<bigint | null> {
+  const poolData = await account(l.pool)
+  if (!poolData) return null
+  const insiders = l.watched.filter((w) => w.class === CLASS_INSIDER)
+  const [r, held] = await Promise.all([poolReserves(l, poolData), Promise.all(insiders.map((w) => account(w.account)))])
+  return priceAfterBps(r.base, held.reduce((sum, d) => sum + (d ? tokenAmount(d) : 0n), 0n))
 }
 
 export async function lease(owner: Address): Promise<Lease> {
@@ -192,15 +216,8 @@ export async function follow(
   const amount = BigInt(l.amount)
   const [quoteAcct, poolData] = await Promise.all([account(l.ownerQuoteAccount), account(l.pool)])
   const proceeds = (quoteAcct ? tokenAmount(quoteAcct) : 0n) - before
-  let ifHeld = 0n
-  if (poolData) {
-    const pool = readPool(poolData)
-    const quoteIsA = pool.a.mint === l.quoteMint
-    const [baseVault, quoteVault] = quoteIsA ? [pool.b.vault, pool.a.vault] : [pool.a.vault, pool.b.vault]
-    const [bv, qv] = await Promise.all([account(baseVault), account(quoteVault)])
-    const r = reserves(pool, quoteIsA, bv ? tokenAmount(bv) : 0n, qv ? tokenAmount(qv) : 0n)
-    ifHeld = amountOut(r.base, r.quote, amount)
-  }
+  const r = poolData ? await poolReserves(l, poolData) : null
+  const ifHeld = r ? amountOut(r.base, r.quote, amount) : 0n
   const sigs = await rpc().getSignaturesForAddress(l.ownerQuoteAccount, { limit: 1, commitment: 'confirmed' }).send()
   const sale = sigs[0] ?? null
   let seconds: number | null = null

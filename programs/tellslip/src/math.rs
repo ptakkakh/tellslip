@@ -12,6 +12,26 @@ pub fn amount_out(reserve_in: u64, reserve_out: u64, amount_in: u64) -> u64 {
     (reserve_out as u128 * amount_in as u128 / denom) as u64
 }
 
+/// The share of today's price, in bps, left after `sold` tokens go into a
+/// constant-product pool holding `base` of them in one swap: (base / (base +
+/// sold))². Fees are left out, which overstates the drop slightly. The ratio
+/// is taken to the millionth, so the result lands on every bps, 50% included.
+pub fn price_after_bps(base: u64, sold: u128) -> u64 {
+    const PPM: u128 = 1_000_000;
+    let total = base as u128 + sold;
+    if total == 0 {
+        return BPS;
+    }
+    let r = base as u128 * PPM / total;
+    (r * r / (PPM * PPM / BPS as u128)) as u64
+}
+
+/// The one-shot gate: if the insider cluster sold everything at once, the
+/// price would keep at least `ONE_SHOT_MIN_PRICE_BPS` of its value.
+pub fn one_shot_ok(base: u64, insiders: u128) -> bool {
+    price_after_bps(base, insiders) >= ONE_SHOT_MIN_PRICE_BPS
+}
+
 /// `value` is at or below `baseline` reduced by `fall_bps`.
 fn fell(value: u64, baseline: u64, fall_bps: u64) -> bool {
     baseline > 0 && (value as u128) * (BPS as u128) <= (baseline as u128) * ((BPS - fall_bps) as u128)
@@ -160,6 +180,28 @@ mod tests {
         // a brief transfer back clears it
         let h = step(h, false, 151, 50);
         assert_eq!(h, armed);
+    }
+
+    #[test]
+    fn price_after_a_one_shot_sale() {
+        assert_eq!(price_after_bps(100, 0), BPS);
+        // selling as many tokens as the pool holds leaves a quarter of the price
+        assert_eq!(price_after_bps(100, 100), 2_500);
+        assert_eq!(price_after_bps(0, 0), BPS);
+        assert_eq!(price_after_bps(0, 5), 0);
+        // no overflow at the extremes: twelve full accounts against a full pool
+        assert_eq!(price_after_bps(u64::MAX, u64::MAX as u128 * 12), 59);
+    }
+
+    #[test]
+    fn one_shot_gate_keeps_at_least_half_the_price() {
+        // 1M tokens in the pool: 414_213 sold at once keeps exactly half, one more does not
+        assert_eq!(price_after_bps(1_000_000, 414_213), 5_000);
+        assert!(one_shot_ok(1_000_000, 414_213));
+        assert_eq!(price_after_bps(1_000_000, 414_214), 4_999);
+        assert!(!one_shot_ok(1_000_000, 414_214));
+        assert!(one_shot_ok(1_000_000, 0));
+        assert!(!one_shot_ok(0, 1));
     }
 
     #[test]

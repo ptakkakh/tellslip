@@ -21,7 +21,7 @@ describe('constants', () => {
       if (!m) throw new Error(`${name} missing in constants.rs`);
       return m[1].replace(/_/g, '').trim();
     };
-    for (const name of ['FLOOR_BPS', 'INSIDER_FALL_BPS', 'EARLY_EXIT_BPS', 'EARLY_FALL_BPS', 'LP_FALL_BPS', 'MIN_LP_BURNED_BPS']) {
+    for (const name of ['FLOOR_BPS', 'INSIDER_FALL_BPS', 'EARLY_EXIT_BPS', 'EARLY_FALL_BPS', 'LP_FALL_BPS', 'MIN_LP_BURNED_BPS', 'ONE_SHOT_MIN_PRICE_BPS']) {
       expect(BigInt(value(name)), name).toBe((c as Record<string, unknown>)[name]);
     }
     for (const name of ['MIN_CHECKPOINTS', 'EARLY_EXITS_NEEDED', 'MAX_WATCHED', 'RING', 'CLASS_INSIDER', 'CLASS_EARLY', 'DEX_RAYDIUM_CPMM', 'DEX_PUMPSWAP']) {

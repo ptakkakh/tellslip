@@ -29,7 +29,7 @@ własnym kluczem devnet.
 
 | Kogo byśmy pilnowali | Co pokaże portfel | Okres wstrzymania | Paragon na zablokowanym ekranie |
 |---|---|---|---|
-| <img src="docs/images/sheet.png" width="180" alt="Trzy wiersze: insiderzy, wcześni kupujący, podłoga"> | <img src="docs/images/consent.png" width="180" alt="Może i nie może, przed zgodą w portfelu"> | <img src="docs/images/countdown.png" width="180" alt="Obserwowane portfele zaczęły sprzedawać; sprzedaż za 3 s"> | <img src="docs/images/lock-screen.png" width="180" alt="You are out na ekranie blokady"> |
+| <img src="docs/images/sheet.png" width="180" alt="Kogo byśmy pilnowali: insiderzy, wcześni kupujący, podłoga i o ile jedna sprzedaż insiderów ruszyłaby cenę"> | <img src="docs/images/consent.png" width="180" alt="Może i nie może, przed zgodą w portfelu"> | <img src="docs/images/countdown.png" width="180" alt="Obserwowane portfele zaczęły sprzedawać; sprzedaż za 3 s"> | <img src="docs/images/lock-screen.png" width="180" alt="You are out na ekranie blokady"> |
 
 Nagrane na emulatorze Androida z monetą ćwiczebną na devnecie; oczekiwanie w
 animacji jest skrócone.

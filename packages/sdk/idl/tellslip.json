@@ -1136,6 +1136,11 @@
       "code": 6030,
       "name": "SaleIncomplete",
       "msg": "The sale did not sell exactly the armed amount"
+    },
+    {
+      "code": 6031,
+      "name": "OneShotDump",
+      "msg": "Insiders hold enough to halve the price in one sale"
     }
   ],
   "types": [

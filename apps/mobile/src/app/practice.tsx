@@ -8,10 +8,10 @@ import { Alert, ScrollView, StyleSheet, View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { CLASS_INSIDER } from '@tellslip/sdk'
 
-import { short, units } from '@/tellslip/format'
+import { oneShotFact, short, units } from '@/tellslip/format'
 import { answerPrimer, haptic, notifyArmed, notifyHolding, notifyReceipt, notifySelling, primerDue } from '@/tellslip/notify'
 import { guardsOf, revokeAll } from '@/tellslip/guards'
-import { type Lease, type Owner, type Phase, arm, dump, follow, lease, ownerOf } from '@/tellslip/practice'
+import { type Lease, type Owner, type Phase, arm, dump, follow, lease, oneShot, ownerOf } from '@/tellslip/practice'
 import { rpcFor } from '@/tellslip/rpc'
 import type { SignTransactions } from '@/tellslip/send'
 import { color, font, space } from '@/tellslip/theme'
@@ -25,6 +25,7 @@ export default function Practice() {
   const [busy, setBusy] = useState(false)
   const [l, setLease] = useState<Lease | null>(null)
   const [left, setLeft] = useState(0)
+  const [oneShotLeft, setOneShotLeft] = useState<bigint | null>(null)
   const owner = useRef<Owner | null>(null)
   const wallet = useMobileWallet()
   const connected = wallet.account?.address
@@ -94,6 +95,7 @@ export default function Practice() {
               <Row label="Insiders" value={`${insiders} wallets: the creator and the first buyers`} />
               <Row label="Early buyers" value={`${early} large holders who bought near the opening price`} />
               <Row label="Floor" value="At least 94% of the fair price, averaged after the trigger" />
+              {oneShotLeft !== null && <Row label="One sale" value={oneShotFact(oneShotLeft)} />}
             </View>
             <Muted>On mainnet these rows come from chain data and CoinGecko, each with the time it was read.</Muted>
           </>
@@ -149,7 +151,9 @@ export default function Practice() {
           onPress={() =>
             run(async () => {
               owner.current = await ownerNow()
-              setLease(await lease(owner.current.signer.address))
+              const l = await lease(owner.current.signer.address)
+              setOneShotLeft(await oneShot(l).catch(() => null))
+              setLease(l)
               setStep('sheet')
             })
           }

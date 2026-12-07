@@ -25,6 +25,11 @@ pub const LP_FALL_BPS: u64 = 2_000;
 /// Arming needs at least 95% of LP burned.
 pub const MIN_LP_BURNED_BPS: u64 = 9_500;
 
+/// Arming needs the price to keep at least half its value if the insider
+/// cluster sold all it holds in one transaction: a sale that size moves the
+/// price before any guard can react.
+pub const ONE_SHOT_MIN_PRICE_BPS: u64 = 5_000;
+
 /// A guard lasts 30 days, then anyone may close it.
 pub const GUARD_LIFETIME_SECS: i64 = 30 * 24 * 60 * 60;
 

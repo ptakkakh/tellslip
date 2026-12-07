@@ -11,6 +11,7 @@ export const EARLY_EXITS_NEEDED = 2;
 export const EARLY_FALL_BPS = 5_000n;
 export const LP_FALL_BPS = 2_000n;
 export const MIN_LP_BURNED_BPS = 9_500n;
+export const ONE_SHOT_MIN_PRICE_BPS = 5_000n;
 export const GUARD_LIFETIME_SECS = 30 * 24 * 60 * 60;
 export const MAX_WATCHED = 12;
 export const RING = 32;

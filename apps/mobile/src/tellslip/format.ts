@@ -10,3 +10,9 @@ export function units(v: bigint, decimals: number, max = 4): string {
 }
 
 export const short = (a: string) => `${a.slice(0, 4)}…${a.slice(-4)}`
+
+/** The sheet's one-shot row: how far one sale by every insider would move the price, from bps of it left. */
+export function oneShotFact(leftBps: bigint): string {
+  const fall = Math.round(Number(10_000n - leftBps) / 100)
+  return `If the insiders sold all they hold at once, the price would fall ${fall}%. The program arms only up to 50%.`
+}

@@ -429,6 +429,37 @@ fn arm_refuses_what_it_should() {
 }
 
 #[test]
+fn arm_refuses_when_insiders_could_halve_the_price_at_once() {
+    let mut e = setup();
+    let classes: Vec<u8> = e.watched.iter().map(|w| w.2).collect();
+    let (insider, early) = (e.watched[0].0, e.watched[2].0);
+
+    // insiders hold 42% of the pool's tokens: one sale leaves 49.6% of the price
+    set_amount(&mut e.svm, insider, 32_000_000_000_000);
+    let i = arm_ix(&e, 1_000_000_000, classes.clone(), watched_metas(&e));
+    assert_err(send(&mut e.svm, i, &[&e.owner.insecure_clone()]), TellslipError::OneShotDump);
+    assert!(guard(&e).is_none());
+
+    // the same tokens with an early buyer do not count: early buyers sell apart
+    set_amount(&mut e.svm, insider, 10_000_000_000_000);
+    set_amount(&mut e.svm, early, 23_000_000_000_000);
+    let i = arm_ix(&e, 1_000_000_000, classes.clone(), watched_metas(&e));
+    send(&mut e.svm, i, &[&e.owner.insecure_clone()]).unwrap();
+    assert!(guard(&e).is_some());
+}
+
+#[test]
+fn arm_takes_insiders_just_under_the_one_shot_line() {
+    let mut e = setup();
+    let classes: Vec<u8> = e.watched.iter().map(|w| w.2).collect();
+    // 41% of the pool's tokens: one sale leaves 50.3% of the price
+    set_amount(&mut e.svm, e.watched[0].0, 31_000_000_000_000);
+    let i = arm_ix(&e, 1_000_000_000, classes, watched_metas(&e));
+    send(&mut e.svm, i, &[&e.owner.insecure_clone()]).unwrap();
+    assert!(guard(&e).is_some());
+}
+
+#[test]
 fn global_limit_counts_every_guard() {
     let mut e = setup();
     let mut l = limits();

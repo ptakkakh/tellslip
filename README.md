@@ -28,7 +28,7 @@ guard; without one, the app signs with a devnet key of its own.
 
 | Who we would watch | What your wallet will show | The hold | The receipt, phone locked |
 |---|---|---|---|
-| <img src="docs/images/sheet.png" width="180" alt="The three rows: insiders, early buyers, floor"> | <img src="docs/images/consent.png" width="180" alt="Can and cannot, before the wallet's approval"> | <img src="docs/images/countdown.png" width="180" alt="The wallets you watch started selling; sells in 3 s"> | <img src="docs/images/lock-screen.png" width="180" alt="You are out, on the lock screen"> |
+| <img src="docs/images/sheet.png" width="180" alt="Who we would watch: insiders, early buyers, the floor, and how far one sale by the insiders would move the price"> | <img src="docs/images/consent.png" width="180" alt="Can and cannot, before the wallet's approval"> | <img src="docs/images/countdown.png" width="180" alt="The wallets you watch started selling; sells in 3 s"> | <img src="docs/images/lock-screen.png" width="180" alt="You are out, on the lock screen"> |
 
 Recorded on an Android emulator with a practice coin on devnet; waits in the
 animation are shortened.

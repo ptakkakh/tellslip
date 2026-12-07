@@ -9,7 +9,7 @@ use crate::{
     dex::PoolView,
     error::TellslipError,
     instructions::watch::reserves,
-    math::amount_out,
+    math::{amount_out, one_shot_ok},
     state::{Config, Guard, Watch, Watched},
     token,
 };
@@ -156,6 +156,11 @@ pub fn handle_arm<'info>(ctx: Context<'info, Arm<'info>>, amount: u64, classes: 
         &classes,
         ctx.remaining_accounts,
     )?;
+
+    // The one-shot gate: insiders who could halve the price in one sale would
+    // move it before any guard reacts (docs/program.md, What arming refuses).
+    let insiders: u128 = watched.iter().filter(|w| w.class == CLASS_INSIDER).map(|w| w.baseline as u128).sum();
+    require!(one_shot_ok(base, insiders), TellslipError::OneShotDump);
 
     // Approve exactly `amount` to the guard, signed by the owner.
     token_interface::approve_checked(

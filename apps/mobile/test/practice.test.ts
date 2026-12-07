@@ -23,7 +23,7 @@ vi.mock('@tellslip/sdk', async (orig) => ({
   readPool: mocks.readPool,
 }))
 
-import { POLL_MS, SLOT_MS, arm, dump, follow, holdLeft, lease, ownerOf, practiceMints, sendAs, sessionKey, type Lease } from '../src/tellslip/practice'
+import { POLL_MS, SLOT_MS, arm, dump, follow, holdLeft, lease, oneShot, ownerOf, practiceMints, sendAs, sessionKey, type Lease } from '../src/tellslip/practice'
 import { storage } from '../src/tellslip/storage'
 
 const addr = async () => (await generateKeyPairSigner()).address
@@ -151,6 +151,33 @@ describe('arm', () => {
     const send = vi.fn()
     await expect(arm(await generateKeyPairSigner(), await newLease(), send)).rejects.toThrow('The practice pool is not ready')
     expect(send).not.toHaveBeenCalled()
+  })
+})
+
+describe('oneShot', () => {
+  it('prices one sale by every insider against the pool, early buyers and missing accounts left out', async () => {
+    const l = await newLease()
+    const [baseVault, quoteVault, insiderA, insiderB, gone, early] = await Promise.all([addr(), addr(), addr(), addr(), addr(), addr()])
+    l.watched = [
+      { account: insiderA, class: 0 },
+      { account: insiderB, class: 0 },
+      { account: gone, class: 0 },
+      { account: early, class: 1 },
+    ]
+    accounts.set(l.pool, new Uint8Array([1]))
+    accounts.set(baseVault, token(100_000n))
+    accounts.set(quoteVault, token(9_000n))
+    accounts.set(insiderA, token(6_000n))
+    accounts.set(insiderB, token(4_000n))
+    accounts.set(early, token(90_000n))
+    mocks.readPool.mockReturnValue({ a: { mint: l.quoteMint, vault: quoteVault, adjust: 0n }, b: { mint: l.mint, vault: baseVault, adjust: 0n } })
+    // (100k / 110k)² of the price is left
+    expect(await oneShot(l)).toBe(8_264n)
+    expect(asked.filter((a) => a.method === 'getAccountInfo').every((a) => (a.args[1] as { commitment: string }).commitment === 'confirmed')).toBe(true)
+  })
+
+  it('is null without a pool to read', async () => {
+    expect(await oneShot(await newLease())).toBeNull()
   })
 })
 

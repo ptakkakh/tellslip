@@ -64,4 +64,6 @@ pub enum TellslipError {
     Overflow,
     #[msg("The sale did not sell exactly the armed amount")]
     SaleIncomplete,
+    #[msg("Insiders hold enough to halve the price in one sale")]
+    OneShotDump,
 }

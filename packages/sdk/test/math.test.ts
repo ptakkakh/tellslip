@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { CLASS_EARLY, CLASS_INSIDER, STATUS_ARMED, STATUS_TRIPPED } from '../src/constants';
-import { amountOut, condition, floorOut, since, step } from '../src/math';
+import { amountOut, condition, floorOut, oneShotOk, priceAfterBps, since, step } from '../src/math';
 
 const r = (cls: number, baseline: number, now: number) => ({ class: cls, baseline: BigInt(baseline), now: BigInt(now) });
 
@@ -37,6 +37,26 @@ describe('condition', () => {
     expect(condition([], 1000n, 801n)).toBe(false);
     expect(condition([], 1000n, 800n)).toBe(true);
     expect(condition([], 0n, 0n)).toBe(false);
+  });
+});
+
+describe('the one-shot gate', () => {
+  it('prices a one-shot sale like math.rs', () => {
+    expect(priceAfterBps(100n, 0n)).toBe(10_000n);
+    expect(priceAfterBps(100n, 100n)).toBe(2_500n);
+    expect(priceAfterBps(0n, 0n)).toBe(10_000n);
+    expect(priceAfterBps(0n, 5n)).toBe(0n);
+    const max = 2n ** 64n - 1n;
+    expect(priceAfterBps(max, max * 12n)).toBe(59n);
+  });
+
+  it('keeps at least half the price, to the token', () => {
+    expect(priceAfterBps(1_000_000n, 414_213n)).toBe(5_000n);
+    expect(oneShotOk(1_000_000n, 414_213n)).toBe(true);
+    expect(priceAfterBps(1_000_000n, 414_214n)).toBe(4_999n);
+    expect(oneShotOk(1_000_000n, 414_214n)).toBe(false);
+    expect(oneShotOk(1_000_000n, 0n)).toBe(true);
+    expect(oneShotOk(0n, 1n)).toBe(false);
   });
 });
 

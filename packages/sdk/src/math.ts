@@ -11,6 +11,7 @@ import {
   INSIDER_FALL_BPS,
   LP_FALL_BPS,
   MIN_CHECKPOINTS,
+  ONE_SHOT_MIN_PRICE_BPS,
   STATUS_ARMED,
   STATUS_TRIPPED,
 } from './constants';
@@ -23,6 +24,25 @@ export type Hold = { status: number; conditionSince: bigint; trippedSlot: bigint
 export function amountOut(reserveIn: bigint, reserveOut: bigint, amountIn: bigint): bigint {
   const denom = reserveIn + amountIn;
   return denom === 0n ? 0n : (reserveOut * amountIn) / denom;
+}
+
+/**
+ * The share of today's price, in bps, left after `sold` tokens go into a
+ * constant-product pool holding `base` of them in one swap: (base / (base +
+ * sold))². Fees are left out, which overstates the drop slightly. The ratio
+ * is taken to the millionth, so the result lands on every bps, 50% included.
+ */
+export function priceAfterBps(base: bigint, sold: bigint): bigint {
+  const PPM = 1_000_000n;
+  const total = base + sold;
+  if (total === 0n) return BPS;
+  const r = (base * PPM) / total;
+  return (r * r) / ((PPM * PPM) / BPS);
+}
+
+/** The one-shot gate: the insider cluster selling everything at once keeps at least half the price. */
+export function oneShotOk(base: bigint, insiders: bigint): boolean {
+  return priceAfterBps(base, insiders) >= ONE_SHOT_MIN_PRICE_BPS;
 }
 
 /** `value` is at or below `baseline` reduced by `fallBps`. */

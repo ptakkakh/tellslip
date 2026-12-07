@@ -16,6 +16,7 @@ name: practice
 - extendedWaitUntil:
     visible: Who we would watch
     timeout: 60000
+- assertVisible: "If the insiders sold all they hold at once, the price would fall .*"
 - takeScreenshot: practice-sheet
 - tapOn: Next
 - assertVisible: What you will see in your wallet

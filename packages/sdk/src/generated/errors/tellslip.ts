@@ -77,6 +77,8 @@ export const TELLSLIP_ERROR__OVER_SOLD = 0x178c; // 6028
 export const TELLSLIP_ERROR__OVERFLOW = 0x178d; // 6029
 /** SaleIncomplete: The sale did not sell exactly the armed amount */
 export const TELLSLIP_ERROR__SALE_INCOMPLETE = 0x178e; // 6030
+/** OneShotDump: Insiders hold enough to halve the price in one sale */
+export const TELLSLIP_ERROR__ONE_SHOT_DUMP = 0x178f; // 6031
 
 export type TellslipError =
   | typeof TELLSLIP_ERROR__ALREADY_TRIPPED
@@ -97,6 +99,7 @@ export type TellslipError =
   | typeof TELLSLIP_ERROR__NOT_OWNER_ATA
   | typeof TELLSLIP_ERROR__NOT_TRIPPED
   | typeof TELLSLIP_ERROR__NOT_UPGRADE_AUTHORITY
+  | typeof TELLSLIP_ERROR__ONE_SHOT_DUMP
   | typeof TELLSLIP_ERROR__OVERFLOW
   | typeof TELLSLIP_ERROR__OVER_GLOBAL_LIMIT
   | typeof TELLSLIP_ERROR__OVER_GUARD_LIMIT
@@ -132,6 +135,7 @@ if (process.env["NODE_ENV"] !== "production") {
     [TELLSLIP_ERROR__NOT_OWNER_ATA]: `Proceeds must go to the owner's associated token account`,
     [TELLSLIP_ERROR__NOT_TRIPPED]: `The trigger has not fired`,
     [TELLSLIP_ERROR__NOT_UPGRADE_AUTHORITY]: `Only the upgrade authority can create the config`,
+    [TELLSLIP_ERROR__ONE_SHOT_DUMP]: `Insiders hold enough to halve the price in one sale`,
     [TELLSLIP_ERROR__OVERFLOW]: `Arithmetic overflow`,
     [TELLSLIP_ERROR__OVER_GLOBAL_LIMIT]: `Amount is over the global beta limit`,
     [TELLSLIP_ERROR__OVER_GUARD_LIMIT]: `Amount is over the beta limit for one guard`,

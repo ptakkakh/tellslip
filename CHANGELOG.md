@@ -24,5 +24,8 @@ Nothing released yet. The first beta, 0.1.0, is planned for 11 December 2026.
   allow them.
 - Haptics: a confirm when a guard is armed, two strong taps when a receipt
   arrives, a reject when a transaction is refused.
+- A coin whose insiders could halve the price in one sale cannot be guarded:
+  a sale that size moves the price before any guard reacts. The sheet shows
+  how far one sale by the insiders would move the price.
 - The site has a status page: the latest hourly check of the Worker, the
   keeper and the devnet canary, from the public uptime log.

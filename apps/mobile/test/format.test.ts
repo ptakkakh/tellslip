@@ -1,7 +1,16 @@
 import { describe, expect, it } from 'vitest'
 
-import { short, units } from '../src/tellslip/format'
+import { oneShotFact, short, units } from '../src/tellslip/format'
 import { color } from '../src/tellslip/theme'
+
+describe('oneShotFact', () => {
+  it('turns the share of price left into the fall, in whole percent', () => {
+    expect(oneShotFact(8_264n)).toBe('If the insiders sold all they hold at once, the price would fall 17%. The program arms only up to 50%.')
+    expect(oneShotFact(10_000n)).toMatch(/fall 0%/)
+    expect(oneShotFact(4_950n)).toMatch(/fall 51%/)
+    expect(oneShotFact(4_949n)).toMatch(/fall 51%/)
+  })
+})
 
 describe('units', () => {
   it('prints base units as a grouped decimal, trimming zeros', () => {

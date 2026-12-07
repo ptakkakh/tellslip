@@ -84,6 +84,14 @@ Real sales through both programs, as deployed on devnet, are tested in
   fee or a pause can block or skim a sale);
 - the owner's own wallet is in the watch list (the app also leaves out wallets
   the creator funded before it builds the list);
+- the insider cluster holds enough to halve the price in one sale: if every
+  watched insider account sold its whole balance into the pool in one swap,
+  the price would keep less than 50% of its value. A sale that size moves the
+  price before any guard can react, so a guard there would only sell into the
+  crash. The program prices it as a constant-product swap without fees,
+  (base reserve / (base reserve + insider balances))², rounded down. Early
+  buyers are left out: they are separate wallets that sell apart. `extend`
+  does not repeat the check; it applies when a guard is armed;
 - the amount is over the limit per guard, over the owner's share of the pool's
   token reserve (1%), or over the global limit.
 
@@ -111,7 +119,7 @@ upgrade authority is revoked. A new version is a new program ID: guards are
 armed again with one tap.
 
 The devnet program is the verifiable build of this repository: SHA-256
-`057188bc4160c825f3dc2000b28da248042fe40bca10c9a8583385fda7f9286b` over the
+`5ca0460c72252c5834f2abb0656abc3b4664241c53f8595abdecead26d8cb1e2` over the
 executable without its trailing zero bytes, as `solana-verify` hashes it. To
 check it, build in the pinned image and compare with what devnet serves:
 
@@ -126,7 +134,7 @@ service and the on-chain verification record follow with the mainnet deploy.
 
 | Cluster | Program | Upgrade authority | Since |
 |---|---|---|---|
-| devnet | [`3Cc1c7rzLGhRik52cBMkMgN6BWjBjMJsvrgszLRfBk2x`](https://explorer.solana.com/address/3Cc1c7rzLGhRik52cBMkMgN6BWjBjMJsvrgszLRfBk2x?cluster=devnet) | `2KWGQC3n7PxPux4FE42tHvZ5mqFNZCxT68FnuVQTLYMT` | slot 530425304, 7 December 2026; last upgraded at slot 530509092 from the verifiable build |
+| devnet | [`3Cc1c7rzLGhRik52cBMkMgN6BWjBjMJsvrgszLRfBk2x`](https://explorer.solana.com/address/3Cc1c7rzLGhRik52cBMkMgN6BWjBjMJsvrgszLRfBk2x?cluster=devnet) | `2KWGQC3n7PxPux4FE42tHvZ5mqFNZCxT68FnuVQTLYMT` | slot 530425304, 7 December 2026; last upgraded at slot 530519966 from the verifiable build (one-shot gate) |
 | mainnet | not deployed | | |
 
 The devnet config names keeper `4xjEWqTRZNsrfQSScgGe2fj3tkNSEQxqZ9SBJRsrvVVP`
