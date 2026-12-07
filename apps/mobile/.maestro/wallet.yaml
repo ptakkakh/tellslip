@@ -1,0 +1,89 @@
+# The practice guard with a wallet: Fake Wallet connects, signs the arm,
+# holds the coin and the proceeds, then signs "Revoke all" on a second guard.
+# Needs Fake Wallet on the device: npx solana-mobile@0.6.0 device install fakewallet.
+appId: app.tellslip
+name: wallet
+---
+- launchApp:
+    clearState: true
+- extendedWaitUntil:
+    visible: Connect wallet
+    timeout: 30000
+- tapOn: Connect wallet
+- extendedWaitUntil:
+    visible: AUTHORIZE DAPP
+    timeout: 30000
+- takeScreenshot: wallet-authorize
+- tapOn:
+    text: AUTHORIZE
+    retryTapIfNoChange: true
+- extendedWaitUntil:
+    visible: "Reading your tokens…|No tokens in this wallet.|Practice coin, not guarded"
+    timeout: 30000
+
+# Arm, signed by the wallet, then the sale.
+- tapOn: Practice guard
+- assertVisible: "The coin goes to your wallet .*, and your wallet signs the guard."
+- tapOn: Get a practice coin
+- extendedWaitUntil:
+    visible: Who we would watch
+    timeout: 60000
+- tapOn: Next
+- tapOn: Arm
+- extendedWaitUntil:
+    visible: "SIGN TRANSACTION\\(S\\)"
+    timeout: 30000
+- takeScreenshot: wallet-sign-arm
+- tapOn:
+    text: AUTHORIZE
+    retryTapIfNoChange: true
+- extendedWaitUntil:
+    visible: "Not now|Make the insiders sell"
+    timeout: 60000
+- runFlow:
+    when:
+      visible: Not now
+    commands:
+      - tapOn: Not now
+- extendedWaitUntil:
+    visible: Make the insiders sell
+    timeout: 30000
+- tapOn: Make the insiders sell
+- extendedWaitUntil:
+    visible: You are out
+    timeout: 120000
+- takeScreenshot: wallet-receipt
+- tapOn: Done
+# The coin was sold; the proceeds, in the practice quote, are in the wallet.
+- extendedWaitUntil:
+    visible: Guards on other coins open with mainnet
+    timeout: 30000
+
+# A second guard, revoked: the wallet signs "Revoke all".
+- tapOn: Practice guard
+- tapOn: Get a practice coin
+- extendedWaitUntil:
+    visible: Who we would watch
+    timeout: 60000
+- tapOn: Next
+- tapOn: Arm
+- extendedWaitUntil:
+    visible: "SIGN TRANSACTION\\(S\\)"
+    timeout: 30000
+- tapOn:
+    text: AUTHORIZE
+    retryTapIfNoChange: true
+- extendedWaitUntil:
+    visible: Make the insiders sell
+    timeout: 60000
+- tapOn: Revoke all
+- extendedWaitUntil:
+    visible: "SIGN TRANSACTION\\(S\\)"
+    timeout: 30000
+- tapOn:
+    text: AUTHORIZE
+    retryTapIfNoChange: true
+- extendedWaitUntil:
+    visible: Get a practice coin
+    timeout: 60000
+- assertNotVisible: Make the insiders sell

@@ -41,9 +41,12 @@ and keeps the recording as an artifact.
 
 | Flow | Ends with |
 |---|---|
-| `connect` | The bag list shows the wallet's address |
-| `practice` | The "you are out" receipt for a practice coin on devnet |
-| `revoke` | No armed guard left; the wallet shows no approval |
+| `practice` | The notification primer and the system dialog, then the "you are out" receipt for a practice coin on devnet, signed with the app's own key |
+| `wallet` | Fake Wallet connects and signs the arm; the proceeds are in the wallet; a second guard is revoked with the wallet's signature |
+| `revoke` | No armed guard left after "Revoke all" |
+
+On a development build, `launchApp` opens the dev launcher: tap the Metro
+server first, or run the flows against a release APK as the nightly does.
 
 ## Before a release
 

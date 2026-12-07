@@ -3,8 +3,11 @@
 appId: app.tellslip
 name: practice
 ---
+# Notifications start denied, so the primer and the system dialog show.
 - launchApp:
     clearState: true
+    permissions:
+      notifications: deny
 - extendedWaitUntil:
     visible: Your bags
     timeout: 30000
@@ -18,21 +21,13 @@ name: practice
 - assertVisible: What you will see in your wallet
 - takeScreenshot: practice-consent
 - tapOn: Arm
-# After the first arm, once: the notification primer, then the system dialog.
+# After the first arm: the notification primer, then the system dialog.
 - extendedWaitUntil:
-    visible: "See the receipt on your lock screen|Make the insiders sell"
+    visible: See the receipt on your lock screen
     timeout: 60000
-- runFlow:
-    when:
-      visible: See the receipt on your lock screen
-    commands:
-      - takeScreenshot: practice-primer
-      - tapOn: Allow notifications
-      - runFlow:
-          when:
-            visible: "Allow"
-          commands:
-            - tapOn: "Allow"
+- takeScreenshot: practice-primer
+- tapOn: Allow notifications
+- tapOn: "(?i)allow"
 - extendedWaitUntil:
     visible: Make the insiders sell
     timeout: 30000
