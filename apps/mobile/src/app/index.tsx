@@ -1,10 +1,10 @@
 // The one main screen: your bags on devnet (the beta runs there for now), each
 // with its protection state, and "Revoke all" always in reach.
-import { useQuery } from '@tanstack/react-query'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { type Address, address } from '@solana/kit'
 import { useMobileWallet } from '@wallet-ui/react-native-kit'
-import { router } from 'expo-router'
-import { useState } from 'react'
+import { router, useFocusEffect } from 'expo-router'
+import { useCallback, useState } from 'react'
 import { Alert, FlatList, StyleSheet, Switch, View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { STATUS_TRIPPED, TOKEN_2022_PROGRAM, TOKEN_PROGRAM } from '@tellslip/sdk'
@@ -42,6 +42,14 @@ export default function Bags() {
   const [revoking, setRevoking] = useState(false)
   const bags = useQuery({ queryKey: ['bags', owner], queryFn: () => bagsOf(owner!), enabled: !!owner })
   const guards = useQuery({ queryKey: ['guards', owner], queryFn: () => guardsOf(rpcFor(CLUSTER), owner!), enabled: !!owner })
+  // Back from the practice or the wallet, the balances and guards have changed.
+  const qc = useQueryClient()
+  useFocusEffect(
+    useCallback(() => {
+      void qc.invalidateQueries({ queryKey: ['bags'] })
+      void qc.invalidateQueries({ queryKey: ['guards'] })
+    }, [qc]),
+  )
   const guardOf = (mint: Address) => guards.data?.find((g) => g.guard.mint === mint)?.guard
 
   async function onRevokeAll() {
