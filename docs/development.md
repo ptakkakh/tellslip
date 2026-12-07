@@ -20,8 +20,8 @@ that are easy to get wrong.
 
 | Where | Cluster | Why |
 |---|---|---|
-| Practice ("rug a practice coin") | devnet | Free for testers and judges; fees and rent paid by the Worker's sponsor key |
-| Beta guards | mainnet | Real pools and real CoinGecko data, with the beta limits in `Config` |
+| Practice ("Practice guard") | devnet | Free for testers and judges; fees and rent paid by the Worker's sponsor key |
+| Beta guards | devnet, for now | The beta is devnet only; mainnet comes after review, with the beta limits in `Config` |
 | Data shown in the app | mainnet, read only | CoinGecko on-chain data exists only for mainnet |
 
 Pass the cluster explicitly in every call. A wallet on one cluster and the app

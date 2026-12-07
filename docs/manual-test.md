@@ -23,13 +23,13 @@ step in the release pull request, or in `data/beta/` for testers.
 
 ## Practice
 
-1. Tap "Rug a practice coin".
-2. Expected: the guard sheet with three lines, each watched wallet with its
-   source and time.
-3. Tap arm. Expected: the "This is what your wallet will show" screen, then the
+1. Tap "Practice guard", then "Get a practice coin".
+2. Expected: "Who we would watch" with three lines, each watched wallet with
+   its source and time. Tap "Next".
+3. Tap "Arm". Expected: the "This is what your wallet will show" screen, then the
    wallet's own approval screen with the exact amount. Note any warning the
    wallet shows, word for word.
-4. Wait for the practice dump. Expected: the countdown in a notification, then
+4. Tap "Make the insiders sell". Expected: the countdown in a notification, then
    the "you are out" receipt with the price kept and the time measured on chain.
 
 ## Lock screen

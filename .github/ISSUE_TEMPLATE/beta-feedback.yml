@@ -17,26 +17,32 @@ body:
     validations:
       required: true
   - type: input
-    id: wallet
+    id: android
     attributes:
-      label: Wallet you signed with
-      placeholder: "Seed Vault Wallet, Phantom, Solflare"
+      label: Android version and app version
+      placeholder: "Android 15, Tellslip 0.1.0"
     validations:
       required: true
+  - type: input
+    id: wallet
+    attributes:
+      label: Wallet you connected, if any
+      description: The practice needs no wallet.
+      placeholder: "None, Seed Vault Wallet, Phantom, Solflare"
   - type: checkboxes
     id: done
     attributes:
       label: What you did
       options:
         - label: Ran the practice on devnet
-        - label: Guarded a real token on mainnet
-        - label: Got a sale and the receipt on the lock screen
+        - label: Got the receipt
+        - label: Saw the receipt on the lock screen
         - label: Used "Revoke all"
   - type: textarea
     id: consent
     attributes:
       label: The approval screen in your wallet
-      description: What did the wallet show when you guarded a token? Any warning? A screenshot helps most.
+      description: If you connected a wallet, what did it show when you approved? Any warning? A screenshot helps most.
   - type: textarea
     id: notes
     attributes:
