@@ -8,14 +8,15 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 import { type KeyPairSigner, createKeyPairSignerFromBytes } from '@solana/kit';
-import { CLASS_INSIDER } from '@tellslip/sdk';
+import { CLASS_INSIDER, PUMPSWAP, WSOL } from '@tellslip/sdk';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
 import { canary } from '../src/canary';
 import { Chain, tokenAccount } from '../src/chain';
 import { LEASE_AMOUNT, Practice, loadCoins } from '../src/lease';
+import { CPMM_DEVNET } from '../src/practice';
 import { runTicks } from '../src/loop';
-import { type E2eResult, airdrop, clusterOf, dumpInsiders, e2e, ensureConfig, saveCoin } from '../src/scenario';
+import { type E2eResult, SOL, airdrop, clusterOf, dumpInsiders, e2e, ensureConfig, saveCoin } from '../src/scenario';
 import { newStatus } from '../src/server';
 import { newMemory, tick } from '../src/tick';
 
@@ -62,6 +63,28 @@ describe.skipIf(!RPC)('on localnet', () => {
     for (const e of ['coin', 'armed', 'insider_sold', 'trip', 'observe', 'sell', 'sold', 'done']) expect(events, JSON.stringify(events)).toContain(e);
     const hooks = logs.filter((l) => l.event === 'hook').map((l) => l.type);
     expect(hooks).toEqual(expect.arrayContaining(['tripped', 'sold']));
+    // The insiders sold 90% after the first second; the early buyers held.
+    expect(run.seconds).toBeGreaterThan(1);
+    expect(run.seconds).toBeLessThan(240);
+    const held = await chain.many(run.coin.wallets.map((w) => w.tokenAccount));
+    const K = 1_000_000n;
+    expect(run.coin.wallets.map((w) => w.class)).toEqual([CLASS_INSIDER, CLASS_INSIDER, 1, 1, 1, 1]);
+    expect(run.coin.wallets.map((w) => tokenAccount(held.get(w.tokenAccount))?.amount)).toEqual([500_000n * K, 500_000n * K, 1_000_000n * K, 1_000_000n * K, 1_000_000n * K, 1_000_000n * K]);
+    expect(run.coin.cluster).toBe('localnet');
+    // The practice config: its quote mint first, small pools, a short hold.
+    const c = await chain.config();
+    const none = '11111111111111111111111111111111';
+    expect(c).toMatchObject({
+      keepers: [keeper.address, none, none],
+      dexPrograms: [CPMM_DEVNET, PUMPSWAP],
+      quoteMints: [run.coin.quoteMint, WSOL],
+      minPoolQuote: [50n * SOL, 50n * SOL],
+      maxGuardQuote: [2n * SOL, 2n * SOL],
+      globalCapQuote: [1_000n * SOL, 100n * SOL],
+      ownerReserveBps: 100,
+      holdSlots: 10,
+      keeperWindowSlots: 75,
+    });
   }, 240_000);
 
   it('keeps the existing config', async () => {
