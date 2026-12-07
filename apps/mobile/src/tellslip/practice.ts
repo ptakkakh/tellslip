@@ -17,7 +17,9 @@ import {
   TOKEN_PROGRAM,
   amountOut,
   armInstruction,
+  findConfigPda,
   findGuardPda,
+  getConfigDecoder,
   getGuardDecoder,
   getWatchDecoder,
   readPool,
@@ -125,7 +127,26 @@ export async function dump(stage: 'start' | 'rest' = 'start'): Promise<string[]>
   return out.signatures
 }
 
-export type Phase = 'armed' | 'tripped' | 'sold'
+/**
+ * `holding`: the watched wallets are selling and the program waits out its
+ * hold before it trips; reported on every read with the seconds left.
+ */
+export type Phase = 'armed' | 'holding' | 'tripped' | 'sold'
+
+/** About how long a slot lasts; the hold is counted in slots. */
+export const SLOT_MS = 400
+
+/** Seconds until the hold that started at `since` ends, never below zero. */
+export function holdLeft(since: bigint, holdSlots: number, slot: bigint): number {
+  return Math.max(0, Math.ceil((Number(since + BigInt(holdSlots) - slot) * SLOT_MS) / 1000))
+}
+
+async function holdSlots(): Promise<number> {
+  const [config] = await findConfigPda()
+  const data = await account(config)
+  if (!data) throw new Error('No Tellslip config on devnet')
+  return getConfigDecoder().decode(data).holdSlots
+}
 
 /**
  * Between reads of the guard. The keeper checks every 3 seconds, and the
@@ -133,18 +154,34 @@ export type Phase = 'armed' | 'tripped' | 'sold'
  */
 export const POLL_MS = 2_000
 
-/** Follows the guard until it is sold, reporting each phase. */
-export async function follow(owner: Address, l: Lease, dumpSigs: string[], onPhase: (p: Phase) => void, timeoutMs = 180_000): Promise<Receipt> {
+/** Follows the guard until it is sold, reporting each phase, and the seconds left while it holds. */
+export async function follow(
+  owner: Address,
+  l: Lease,
+  dumpSigs: string[],
+  onPhase: (p: Phase, secondsLeft?: number) => void,
+  timeoutMs = 180_000,
+): Promise<Receipt> {
   const [guard] = await findGuardPda({ owner, mint: address(l.mint) })
   const end = Date.now() + timeoutMs
   let last: Phase = 'armed'
   // Proceeds are what the sale added, whatever the account held before.
   const before = await account(l.ownerQuoteAccount).then((d) => (d ? tokenAmount(d) : 0n))
+  let hold: number | null = null
   while (Date.now() < end) {
     const g = await account(guard)
     if (!g) break
-    const phase: Phase = getGuardDecoder().decode(g).status === STATUS_TRIPPED ? 'tripped' : 'armed'
-    if (phase !== last) onPhase((last = phase))
+    const decoded = getGuardDecoder().decode(g)
+    if (decoded.status === STATUS_TRIPPED) {
+      if (last !== 'tripped') onPhase((last = 'tripped'))
+    } else if (decoded.conditionSince > 0n) {
+      hold ??= await holdSlots()
+      const slot = await rpc().getSlot({ commitment: 'confirmed' }).send()
+      onPhase((last = 'holding'), holdLeft(decoded.conditionSince, hold, slot))
+    } else if (last !== 'armed') {
+      // The selling stopped before the hold ended.
+      onPhase((last = 'armed'))
+    }
     await new Promise((r) => setTimeout(r, POLL_MS))
   }
   if (Date.now() >= end) throw new Error('No sale in time')

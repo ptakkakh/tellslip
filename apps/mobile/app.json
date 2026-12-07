@@ -44,6 +44,13 @@
       ],
       "expo-status-bar",
       "expo-font",
+      [
+        "expo-notifications",
+        {
+          "color": "#FFB38A",
+          "icon": "./assets/images/notification-icon.png"
+        }
+      ],
       "./plugins/release-signing"
     ],
     "scheme": "tellslip",

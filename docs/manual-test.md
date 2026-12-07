@@ -29,8 +29,12 @@ step in the release pull request, or in `data/beta/` for testers.
 3. Tap "Arm". Expected: the "This is what your wallet will show" screen, then the
    wallet's own approval screen with the exact amount. Note any warning the
    wallet shows, word for word.
-4. Tap "Make the insiders sell". Expected: the countdown in a notification, then
-   the "you are out" receipt with the price kept and the time measured on chain.
+4. After the first arm only: "See the receipt on your lock screen". Tap "Allow
+   notifications" and allow in the system dialog. Expected: a "Guard armed"
+   notification with "Revoke all".
+5. Tap "Make the insiders sell". Expected: the hold counting down in the app and
+   in the notification, then the "you are out" receipt with the price kept and
+   the time measured on chain, and the receipt as a notification.
 
 ## Lock screen
 
@@ -42,7 +46,8 @@ step in the release pull request, or in `data/beta/` for testers.
 ## Revoke all
 
 1. Arm two practice guards.
-2. Tap "Revoke all" on the main screen and approve in the wallet.
+2. Tap "Revoke all" on the main screen and approve in the wallet. Also try it
+   from the guard's notification: it opens the app and asks the wallet.
 3. Expected: both guards gone in the app, and no approval left for the guard's
    delegate on the token accounts (check on Solscan, devnet).
 

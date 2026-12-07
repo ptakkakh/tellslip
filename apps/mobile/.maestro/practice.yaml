@@ -18,9 +18,24 @@ name: practice
 - assertVisible: What you will see in your wallet
 - takeScreenshot: practice-consent
 - tapOn: Arm
+# After the first arm, once: the notification primer, then the system dialog.
+- extendedWaitUntil:
+    visible: "See the receipt on your lock screen|Make the insiders sell"
+    timeout: 60000
+- runFlow:
+    when:
+      visible: See the receipt on your lock screen
+    commands:
+      - takeScreenshot: practice-primer
+      - tapOn: Allow notifications
+      - runFlow:
+          when:
+            visible: "Allow"
+          commands:
+            - tapOn: "Allow"
 - extendedWaitUntil:
     visible: Make the insiders sell
-    timeout: 60000
+    timeout: 30000
 - tapOn: Make the insiders sell
 - extendedWaitUntil:
     visible: You are out

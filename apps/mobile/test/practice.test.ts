@@ -1,7 +1,7 @@
 // Practice on devnet: the session key, the Worker calls, arming and following
 // the guard to the receipt, over an in-memory devnet.
 import { type Address, createKeyPairSignerFromPrivateKeyBytes, generateKeyPairSigner, getBase64Decoder } from '@solana/kit'
-import { STATUS_ARMED, STATUS_TRIPPED, TOKEN_PROGRAM, amountOut, findGuardPda, getGuardEncoder } from '@tellslip/sdk'
+import { STATUS_ARMED, STATUS_TRIPPED, TOKEN_PROGRAM, amountOut, findConfigPda, findGuardPda, getGuardEncoder } from '@tellslip/sdk'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 const mocks = vi.hoisted(() => ({
@@ -19,10 +19,11 @@ vi.mock('@tellslip/sdk', async (orig) => ({
   ...(await orig<typeof import('@tellslip/sdk')>()),
   armInstruction: mocks.armInstruction,
   getWatchDecoder: () => ({ decode: (d: Uint8Array) => ({ watchBytes: [...d] }) }),
+  getConfigDecoder: () => ({ decode: (d: Uint8Array) => ({ holdSlots: d[0] }) }),
   readPool: mocks.readPool,
 }))
 
-import { POLL_MS, arm, dump, follow, lease, ownerOf, practiceMints, sendAs, sessionKey, type Lease } from '../src/tellslip/practice'
+import { POLL_MS, SLOT_MS, arm, dump, follow, holdLeft, lease, ownerOf, practiceMints, sendAs, sessionKey, type Lease } from '../src/tellslip/practice'
 import { storage } from '../src/tellslip/storage'
 
 const addr = async () => (await generateKeyPairSigner()).address
@@ -38,6 +39,7 @@ let sigs: { signature: string; blockTime: bigint | null; slot: bigint }[]
 let statusSlot: bigint | null
 let blockTime: (slot: bigint) => Promise<bigint>
 let asked: { method: string; args: unknown[] }[]
+let slots: bigint[]
 
 beforeEach(() => {
   accounts = new Map()
@@ -45,6 +47,7 @@ beforeEach(() => {
   statusSlot = 55n
   blockTime = async () => 1_000n
   asked = []
+  slots = []
   const call = (method: string, args: unknown[], f: () => unknown) => (asked.push({ method, args }), { send: async () => f() })
   mocks.rpc = {
     getAccountInfo: (a: string, o: unknown) =>
@@ -56,6 +59,7 @@ beforeEach(() => {
     getSignaturesForAddress: (a: string, o: unknown) => call('getSignaturesForAddress', [a, o], () => sigs),
     getSignatureStatuses: (s: unknown, o: unknown) => call('getSignatureStatuses', [s, o], () => ({ value: [statusSlot === null ? null : { slot: statusSlot }] })),
     getBlockTime: (s: bigint) => call('getBlockTime', [s], () => blockTime(s)),
+    getSlot: (o: unknown) => call('getSlot', [o], () => slots.shift()),
   }
   mocks.worker.mockReset()
   mocks.armInstruction.mockClear()
@@ -65,6 +69,17 @@ beforeEach(() => {
   storage.clearAll()
 })
 afterEach(() => vi.useRealTimers())
+
+describe('holdLeft', () => {
+  it('turns the slots left into whole seconds, never below zero', () => {
+    expect(SLOT_MS).toBe(400)
+    expect(holdLeft(100n, 50, 100n)).toBe(20)
+    expect(holdLeft(100n, 50, 149n)).toBe(1)
+    expect(holdLeft(100n, 50, 147n)).toBe(2)
+    expect(holdLeft(100n, 50, 150n)).toBe(0)
+    expect(holdLeft(100n, 50, 300n)).toBe(0)
+  })
+})
 
 describe('sessionKey', () => {
   it('makes a seed once and signs with it every time', async () => {
@@ -164,7 +179,7 @@ describe('ownerOf', () => {
 })
 
 describe('follow', () => {
-  const guardBytes = (status: number) =>
+  const guardBytes = (status: number, conditionSince = 0n) =>
     new Uint8Array(
       getGuardEncoder().encode({
         owner: TOKEN_PROGRAM,
@@ -179,7 +194,7 @@ describe('follow', () => {
         expiresAt: 1n,
         lpBaseline: 0n,
         status,
-        conditionSince: 0n,
+        conditionSince,
         trippedSlot: 0n,
         watched: [],
         bump: 255,
@@ -187,12 +202,12 @@ describe('follow', () => {
     )
 
   /** The guard reads armed, then tripped, then is closed by the sale. */
-  async function scene(l: Lease, owner: Address, states: number[]) {
+  async function scene(l: Lease, owner: Address, states: (number | [number, bigint])[]) {
     const [guard] = await findGuardPda({ owner, mint: l.mint })
     const queue = [...states]
     accounts.set(guard, () => {
       const s = queue.shift()
-      return s === undefined ? null : guardBytes(s)
+      return s === undefined ? null : typeof s === 'number' ? guardBytes(s) : guardBytes(...s)
     })
     return guard
   }
@@ -241,6 +256,38 @@ describe('follow', () => {
     expect(asked.filter((a) => a.method === 'getBlockTime').map((a) => a.args)).toEqual([[55n]])
     expect(asked.find((a) => a.method === 'getSignaturesForAddress')!.args).toEqual([l.ownerQuoteAccount, { limit: 1, commitment: 'confirmed' }])
     expect(asked.filter((a) => a.method === 'getAccountInfo').every((a) => (a.args[1] as { commitment: string }).commitment === 'confirmed')).toBe(true)
+  })
+
+  it('counts down the hold from the slot the condition started, and notices when it stops', async () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'Date'] })
+    const owner = await addr()
+    const l = await newLease()
+    const [config] = await findConfigPda()
+    accounts.set(config, new Uint8Array([50]))
+    await scene(l, owner, [STATUS_ARMED, [STATUS_ARMED, 100n], [STATUS_ARMED, 100n], STATUS_ARMED, [STATUS_ARMED, 200n], STATUS_TRIPPED])
+    slots = [110n, 130n, 249n]
+    mocks.worker.mockResolvedValue({ signatures: [] })
+    const phases: [string, number | undefined][] = []
+    await run(follow(owner, l, [], (p, left) => phases.push([p, left])))
+    expect(phases).toEqual([
+      ['holding', 16],
+      ['holding', 8],
+      ['armed', undefined],
+      ['holding', 1],
+      ['tripped', undefined],
+      ['sold', undefined],
+    ])
+    // The config is read once; the slot at every read while holding.
+    expect(asked.filter((a) => a.method === 'getAccountInfo' && a.args[0] === config)).toHaveLength(1)
+    expect(asked.filter((a) => a.method === 'getSlot').map((a) => a.args)).toEqual([[{ commitment: 'confirmed' }], [{ commitment: 'confirmed' }], [{ commitment: 'confirmed' }]])
+  })
+
+  it('stops when there is no config to read the hold from', async () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'Date'] })
+    const owner = await addr()
+    const l = await newLease()
+    await scene(l, owner, [[STATUS_ARMED, 100n]])
+    expect(await run(follow(owner, l, [], () => {}))).toEqual({ e: new Error('No Tellslip config on devnet') })
   })
 
   it('reads the pool with the quote on either side', async () => {

@@ -16,8 +16,16 @@ name: revoke
 - tapOn: Next
 - tapOn: Arm
 - extendedWaitUntil:
-    visible: Make the insiders sell
+    visible: "Not now|Make the insiders sell"
     timeout: 60000
+- runFlow:
+    when:
+      visible: Not now
+    commands:
+      - tapOn: Not now
+- extendedWaitUntil:
+    visible: Make the insiders sell
+    timeout: 30000
 - tapOn: Revoke all
 - extendedWaitUntil:
     visible: Get a practice coin

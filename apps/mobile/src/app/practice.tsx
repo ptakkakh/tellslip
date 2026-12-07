@@ -2,13 +2,14 @@
 // show, arming (signed by the connected wallet, or by a session key on this
 // phone without one), the insiders' dump, and the sale by the keeper.
 import { useMobileWallet } from '@wallet-ui/react-native-kit'
-import { router } from 'expo-router'
-import { useRef, useState } from 'react'
+import { router, useLocalSearchParams } from 'expo-router'
+import { useEffect, useRef, useState } from 'react'
 import { Alert, ScrollView, StyleSheet, View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { CLASS_INSIDER } from '@tellslip/sdk'
 
 import { short, units } from '@/tellslip/format'
+import { answerPrimer, haptic, notifyArmed, notifyHolding, notifyReceipt, notifySelling, primerDue } from '@/tellslip/notify'
 import { guardsOf, revokeAll } from '@/tellslip/guards'
 import { type Lease, type Owner, type Phase, arm, dump, follow, lease, ownerOf } from '@/tellslip/practice'
 import { rpcFor } from '@/tellslip/rpc'
@@ -16,13 +17,14 @@ import type { SignTransactions } from '@/tellslip/send'
 import { color, font, space } from '@/tellslip/theme'
 import { Amount, Body, Button, Heading, Muted, Row } from '@/tellslip/ui'
 
-type Step = 'intro' | 'sheet' | 'consent' | 'armed' | 'tripped' | 'selling'
+type Step = 'intro' | 'sheet' | 'consent' | 'primer' | 'armed' | 'holding' | 'tripped' | 'selling'
 const TRUST = 'Can sell only what you armed, only after the wallets you watch start dumping, paying only you.'
 
 export default function Practice() {
   const [step, setStep] = useState<Step>('intro')
   const [busy, setBusy] = useState(false)
   const [l, setLease] = useState<Lease | null>(null)
+  const [left, setLeft] = useState(0)
   const owner = useRef<Owner | null>(null)
   const wallet = useMobileWallet()
   const connected = wallet.account?.address
@@ -33,6 +35,7 @@ export default function Practice() {
     try {
       await f()
     } catch (e) {
+      void haptic.refused()
       Alert.alert('That did not work', e instanceof Error ? e.message : String(e))
     } finally {
       setBusy(false)
@@ -42,6 +45,32 @@ export default function Practice() {
   const insiders = l?.watched.filter((w) => w.class === CLASS_INSIDER).length ?? 0
   const early = (l?.watched.length ?? 0) - insiders
   const amount = l ? units(BigInt(l.amount), 6, 0) : ''
+
+  // Between reads of the guard, the hold counts down a second at a time.
+  useEffect(() => {
+    if (step !== 'holding' || left <= 0) return
+    const t = setTimeout(() => setLeft(left - 1), 1000)
+    return () => clearTimeout(t)
+  }, [step, left])
+
+  const revoke = () =>
+    run(async () => {
+      const o = owner.current ?? (await ownerNow())
+      const gs = await guardsOf(rpcFor('devnet'), o.signer.address)
+      if (gs.length) await o.send([await revokeAll(o.signer, gs)])
+      setStep('intro')
+      setLease(null)
+    })
+
+  // "Revoke all" from the guard's notification lands here.
+  const { revoke: revokeAsked } = useLocalSearchParams<{ revoke?: string }>()
+  const asked = useRef(false)
+  useEffect(() => {
+    if (revokeAsked === '1' && !asked.current) {
+      asked.current = true
+      void revoke()
+    }
+  })
 
   return (
     <SafeAreaView style={st.screen} edges={['top', 'bottom']}>
@@ -90,16 +119,24 @@ export default function Practice() {
             <Body style={st.trust}>{TRUST}</Body>
           </>
         )}
-        {(step === 'armed' || step === 'tripped' || step === 'selling') && l && (
+        {step === 'primer' && (
+          <>
+            <Heading>See the receipt on your lock screen</Heading>
+            <Body>When your guard sells, Tellslip shows what it sold and what it paid, even with the phone locked. No address is shown.</Body>
+          </>
+        )}
+        {(step === 'armed' || step === 'holding' || step === 'tripped' || step === 'selling') && l && (
           <>
             <Body style={{ color: step === 'armed' ? color.armed : color.tripped, fontFamily: font.bodyBold }}>
               {step === 'armed' ? 'Armed' : 'The wallets you watch started selling'}
             </Body>
-            <Amount>{amount} PRAC</Amount>
+            <Amount>{step === 'holding' && left > 0 ? `Sells in ${left} s` : `${amount} PRAC`}</Amount>
             <Body>
               {step === 'armed'
                 ? `Watching ${l.watched.length} wallets. In practice you set off the dump yourself.`
-                : 'The keeper is selling your armed amount now, at no less than the floor.'}
+                : step === 'holding'
+                  ? `The program waits out its hold, then the keeper sells your ${amount} PRAC.`
+                  : 'The keeper is selling your armed amount now, at no less than the floor.'}
             </Body>
           </>
         )}
@@ -119,6 +156,29 @@ export default function Practice() {
         />
       )}
       {step === 'sheet' && <Button label="Next" onPress={() => setStep('consent')} />}
+      {step === 'primer' && (
+        <>
+          <Button
+            label="Allow notifications"
+            onPress={() =>
+              run(async () => {
+                if (await answerPrimer(true)) await notifyArmed(`${amount} PRAC`)
+                setStep('armed')
+              })
+            }
+          />
+          <Button
+            label="Not now"
+            kind="plain"
+            onPress={() =>
+              run(async () => {
+                await answerPrimer(false)
+                setStep('armed')
+              })
+            }
+          />
+        </>
+      )}
       {step === 'consent' && (
         <Button
           label="Arm"
@@ -126,7 +186,9 @@ export default function Practice() {
           onPress={() =>
             run(async () => {
               await arm(owner.current!.signer, l!, owner.current!.send)
-              setStep('armed')
+              void haptic.armed()
+              void notifyArmed(`${amount} PRAC`)
+              setStep((await primerDue()) ? 'primer' : 'armed')
             })
           }
         />
@@ -138,37 +200,42 @@ export default function Practice() {
           onPress={() =>
             run(async () => {
               const sigs = await dump()
-              setStep('tripped')
-              const onPhase = (p: Phase) => p === 'sold' && setStep('selling')
+              const label = `${amount} PRAC`
+              const onPhase = (p: Phase, secondsLeft?: number) => {
+                if (p === 'holding') {
+                  setLeft(secondsLeft!)
+                  setStep('holding')
+                  void notifyHolding(label, secondsLeft!)
+                } else if (p === 'tripped' || p === 'sold') {
+                  setStep(p === 'tripped' ? 'tripped' : 'selling')
+                  if (p === 'tripped') void notifySelling(label)
+                } else {
+                  setStep('armed')
+                  void notifyArmed(label)
+                }
+              }
               const r = await follow(owner.current!.signer.address, l!, sigs, onPhase)
-              router.replace({
-                pathname: '/receipt',
-                params: {
-                  amount: r.amount.toString(),
-                  proceeds: r.proceeds.toString(),
-                  ifHeld: r.ifHeld.toString(),
-                  sale: r.saleSignature ?? '',
-                  seconds: r.seconds === null ? '' : String(r.seconds),
-                  cluster: r.cluster,
-                },
+              const params = {
+                amount: r.amount.toString(),
+                proceeds: r.proceeds.toString(),
+                ifHeld: r.ifHeld.toString(),
+                sale: r.saleSignature ?? '',
+                seconds: r.seconds === null ? '' : String(r.seconds),
+                cluster: r.cluster,
+              }
+              void haptic.receipt()
+              void notifyReceipt({
+                proceeds: `${units(r.proceeds, 9, 4)} practice SOL`,
+                amount: label,
+                seconds: params.seconds,
+                url: `/receipt?${new URLSearchParams(params).toString()}`,
               })
+              router.replace({ pathname: '/receipt', params })
             })
           }
         />
       )}
-      <Button
-        label="Revoke all"
-        kind="danger"
-        onPress={() =>
-          run(async () => {
-            const o = owner.current ?? (await ownerNow())
-            const gs = await guardsOf(rpcFor('devnet'), o.signer.address)
-            if (gs.length) await o.send([await revokeAll(o.signer, gs)])
-            setStep('intro')
-            setLease(null)
-          })
-        }
-      />
+      <Button label="Revoke all" kind="danger" onPress={revoke} />
     </SafeAreaView>
   )
 }
