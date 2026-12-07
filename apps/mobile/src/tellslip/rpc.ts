@@ -14,15 +14,32 @@ import { WORKER_URL } from './worker'
 
 export type Cluster = 'mainnet' | 'devnet'
 
+/**
+ * JSON with bigints written as exact numbers, as Kit's own transport does:
+ * slots and amounts in the params are bigints, which JSON.stringify refuses.
+ */
+export function stringify(value: unknown): string {
+  return JSON.stringify(value, (_, v) => (typeof v === 'bigint' ? `__bigint__${v}` : v)).replace(/"__bigint__(-?\d+)"/g, '$1')
+}
+
+/** Tries after a rate limit (HTTP 429): 0.5, 1, 2, 4 and 8 seconds apart. */
+export const RETRIES = 5
+
 function workerTransport(cluster: Cluster): RpcTransport {
   return (async ({ payload }: { payload: unknown }) => {
-    const res = await fetch(`${WORKER_URL}/v1/rpc/${cluster}`, {
-      method: 'POST',
-      headers: { 'content-type': 'application/json', 'x-install-id': installId() },
-      body: JSON.stringify(payload),
-    })
-    if (!res.ok) throw new Error(`RPC ${cluster} ${res.status}`)
-    return res.json()
+    for (let i = 0; ; i++) {
+      const res = await fetch(`${WORKER_URL}/v1/rpc/${cluster}`, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json', 'x-install-id': installId() },
+        body: stringify(payload),
+      })
+      if (res.status === 429 && i < RETRIES) {
+        await new Promise((r) => setTimeout(r, 500 * 2 ** i))
+        continue
+      }
+      if (!res.ok) throw new Error(`RPC ${cluster} ${res.status}`)
+      return res.json()
+    }
   }) as RpcTransport
 }
 
