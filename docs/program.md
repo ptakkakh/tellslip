@@ -108,3 +108,15 @@ Tests of the invariants (LiteSVM, fuzzing), `solana-verify build`, deploy,
 remote verification, `security.txt`, the verification PDA, and only then the
 upgrade authority is revoked. A new version is a new program ID: guards are
 armed again with one tap.
+
+## Where it runs
+
+| Cluster | Program | Upgrade authority | Since |
+|---|---|---|---|
+| devnet | [`3Cc1c7rzLGhRik52cBMkMgN6BWjBjMJsvrgszLRfBk2x`](https://explorer.solana.com/address/3Cc1c7rzLGhRik52cBMkMgN6BWjBjMJsvrgszLRfBk2x?cluster=devnet) | `2KWGQC3n7PxPux4FE42tHvZ5mqFNZCxT68FnuVQTLYMT` | slot 530425304, 7 December 2026 |
+| mainnet | not deployed | | |
+
+The devnet config names keeper `4xjEWqTRZNsrfQSScgGe2fj3tkNSEQxqZ9SBJRsrvVVP`
+and the practice quote mint `4RHw31WhyG4C71G87F6kEU84JSoWUfuTN6McZ69CfnaB`.
+The first practice sale on devnet:
+[`58vXnrzM…E9EwTJCJ`](https://explorer.solana.com/tx/58vXnrzMoHinRDoaKZHE8moWnapo3YpMqAtHtKzV82zqKpARR4L8mKAvMbuwjmxqqEpeUV7cdVUXj6f3E9EwTJCJ?cluster=devnet).
