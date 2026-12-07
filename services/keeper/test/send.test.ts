@@ -15,15 +15,15 @@ type Status = { err: unknown; confirmationStatus: string } | null;
 
 function fakeChain(statuses: Status[] = []) {
   const sent: { wire: string; opts: unknown }[] = [];
-  let polls = 0;
+  const pollTimes: number[] = [];
   const chain = {
     rpc: {
       getLatestBlockhash: (o: unknown) => ({ send: async () => (expect(o).toEqual({ commitment: 'confirmed' }), { value: { blockhash: BLOCKHASH, lastValidBlockHeight: 9n } }) }),
       sendTransaction: (wire: string, opts: unknown) => ({ send: async () => (sent.push({ wire, opts }), 'x') }),
-      getSignatureStatuses: () => ({ send: async () => (polls++, { value: [statuses.length > 1 ? statuses.shift()! : (statuses[0] ?? null)] }) }),
+      getSignatureStatuses: () => ({ send: async () => (pollTimes.push(Date.now()), { value: [statuses.length > 1 ? statuses.shift()! : (statuses[0] ?? null)] }) }),
     },
   } as unknown as Chain;
-  return { chain, sent, polls: () => polls };
+  return { chain, sent, polls: () => pollTimes.length, pollTimes };
 }
 
 /** The instructions of a sent transaction: program, accounts, data. */
@@ -116,8 +116,15 @@ describe('confirm', () => {
     const r = await run(confirm(f.chain, payer, [ix]));
     const sig = (r as { v: string }).v;
     expect(f.polls()).toBe(3);
+    // Between polls, not from the start: signing runs on real time while the
+    // stepped clock keeps moving.
+    const gaps = f.pollTimes.slice(1).map((t, i) => t - f.pollTimes[i]);
+    expect(gaps).toHaveLength(2);
+    for (const g of gaps) {
+      expect(g).toBeGreaterThanOrEqual(500);
+      expect(g).toBeLessThan(600);
+    }
     expect(r.ms).toBeGreaterThanOrEqual(1_000);
-    expect(r.ms).toBeLessThan(1_300);
     expect(f.sent[0].opts).toEqual({ encoding: 'base64', preflightCommitment: 'confirmed' });
     const ixs = decode(f.sent[0].wire);
     expect(ixs[0].data).toEqual([...computeLimit(400_000).data!]);
