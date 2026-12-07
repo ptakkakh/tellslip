@@ -138,6 +138,9 @@ service and the on-chain verification record follow with the mainnet deploy.
 | mainnet | not deployed | | |
 
 The devnet config names keeper `4xjEWqTRZNsrfQSScgGe2fj3tkNSEQxqZ9SBJRsrvVVP`
-and the practice quote mint `4RHw31WhyG4C71G87F6kEU84JSoWUfuTN6McZ69CfnaB`.
+and the practice quote mint `4RHw31WhyG4C71G87F6kEU84JSoWUfuTN6McZ69CfnaB`,
+whose mint authority is the practice payer
+`3YZJy9RwUxLYruE8kNk5jDhPneLZEotRzMKUu45AT91j`, a key apart from the upgrade
+authority. Every practice coin's own mint authority is revoked.
 The first practice sale on devnet:
 [`58vXnrzM…E9EwTJCJ`](https://explorer.solana.com/tx/58vXnrzMoHinRDoaKZHE8moWnapo3YpMqAtHtKzV82zqKpARR4L8mKAvMbuwjmxqqEpeUV7cdVUXj6f3E9EwTJCJ?cluster=devnet).

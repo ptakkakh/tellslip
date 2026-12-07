@@ -18,6 +18,16 @@ primary_region = "fra"
   auto_stop_machines = "off"
   min_machines_running = 1
 
+  # The Worker calls the practice desk over HTTPS.
+  [[services.ports]]
+    port = 80
+    handlers = ["http"]
+    force_https = true
+
+  [[services.ports]]
+    port = 443
+    handlers = ["tls", "http"]
+
   [[services.http_checks]]
     interval = "30s"
     timeout = "5s"

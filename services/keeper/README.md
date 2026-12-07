@@ -31,7 +31,8 @@ not landed after a minute is decided again.
 
 ## Practice and the canary (devnet)
 
-With `PRACTICE_COINS_DIR` and `PRACTICE_SECRET` set, the devnet keeper also
+With `PRACTICE_COINS_DIR` (or `PRACTICE_COINS`, the same coin files as one
+JSON array, for hosts without a coins folder) and `PRACTICE_SECRET` set, the devnet keeper also
 answers `POST /practice/lease` and `POST /practice/dump` for the Worker. A
 lease tops the coin's insiders back up, buys its pool back to the opening
 price, gives the owner (the app's session key or the connected wallet) 100,000 tokens and enough SOL for the arm, and
@@ -76,3 +77,16 @@ coins on devnet (`src/cli.ts`); it refuses mainnet.
 
 `GET /health` answers 200 while ticks are fresh; `GET /status` shows the last
 tick. Deploy to Fly.io with `fly.toml` here, in two regions on mainnet.
+
+The devnet keeper runs at `https://tellslip-keeper-devnet.fly.dev`, built on
+Fly's remote builder from the repository root:
+
+```sh
+fly deploy --config services/keeper/fly.toml --dockerfile services/keeper/Dockerfile --remote-only
+```
+
+Its secrets (`KEEPER_KEYPAIR`, `PRACTICE_PAYER`, `RPC_URL`, `PRACTICE_SECRET`,
+`PRACTICE_COINS`, `CANARY_EVERY_MS`) are imported with `fly secrets import`
+from local files and never printed. The practice payer is a key of its own:
+it holds the coins' stock and mints the practice quote, and is neither the
+upgrade authority nor the config admin, so the host never holds either.
