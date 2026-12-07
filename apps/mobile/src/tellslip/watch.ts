@@ -14,6 +14,8 @@ import {
   tokenAmount,
 } from '@tellslip/sdk'
 
+import { dayMonth } from './format'
+
 const b64 = getBase64Encoder()
 
 export type WatchedRow = { account: Address; class: number; baseline: bigint; now: bigint; changeBps: bigint }
@@ -75,13 +77,21 @@ export function daysLeft(expiresAt: bigint, nowSecs = Date.now() / 1000): number
   return Math.max(0, Math.floor((Number(expiresAt) - nowSecs) / 86_400))
 }
 
-/** The one line at the top of the bags screen. */
-export function summary(guards: Guard[]): string {
-  if (!guards.length) return 'Nothing armed'
+/**
+ * What the orange block says under its number: a label above it and plain
+ * facts below it, with no sentence built around them.
+ */
+export function blockState(guards: Guard[]): { label: string; selling: boolean; facts: string[] } {
+  if (!guards.length) return { label: 'Guarded', selling: false, facts: ['Nothing armed'] }
   const selling = guards.filter((g) => g.status === STATUS_TRIPPED).length
-  if (selling) return selling === 1 ? 'A guard is selling' : `${selling} guards are selling`
+  if (selling) return { label: 'Selling', selling: true, facts: [selling === 1 ? 'A guard is selling' : `${selling} guards are selling`] }
   const wallets = guards.reduce((n, g) => n + g.watched.length, 0)
-  return `${guards.length === 1 ? '1 guard' : `${guards.length} guards`} armed, watching ${wallets} wallets`
+  const ends = Math.min(...guards.map((g) => Number(g.expiresAt)))
+  return {
+    label: 'Guarded',
+    selling: false,
+    facts: [...(guards.length > 1 ? [`${guards.length} guards`] : []), `${wallets} wallets watched`, `ends ${dayMonth(ends * 1000)}`],
+  }
 }
 
 /** Current balances of the watched accounts; a closed account counts as zero. */
@@ -105,10 +115,4 @@ export function headline(guards: Guard[], symbolOf: (mint: Address) => string, f
   const mints = new Set(guards.map((g) => g.mint))
   if (mints.size > 1) return { amount: String(guards.length), unit: 'guards' }
   return { amount: fmt(guards.reduce((n, g) => n + g.amount, 0n)), unit: symbolOf(guards[0].mint) }
-}
-
-/** Days until the first guard expires, for the status belt; null without guards. */
-export function soonestDays(guards: Guard[], nowSecs = Date.now() / 1000): number | null {
-  if (!guards.length) return null
-  return Math.min(...guards.map((g) => daysLeft(g.expiresAt, nowSecs)))
 }

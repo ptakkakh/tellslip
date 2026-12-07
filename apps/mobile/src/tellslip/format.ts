@@ -32,6 +32,12 @@ export function when(ms: number): string {
   return `${d.getDate()} ${MONTHS[d.getMonth()]}, ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`
 }
 
+/** A local day and month: "6 Jan". */
+export function dayMonth(ms: number): string {
+  const d = new Date(ms)
+  return `${d.getDate()} ${MONTHS[d.getMonth()]}`
+}
+
 /** A signed percentage from bps: "-25%", "+3.5%", "0%". */
 export function pctChange(bps: bigint): string {
   const v = Number(bps) / 100

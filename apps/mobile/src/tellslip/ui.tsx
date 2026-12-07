@@ -10,7 +10,7 @@ import Animated, {
   withSpring,
   withTiming,
 } from 'react-native-reanimated'
-import Svg, { G, Path } from 'react-native-svg'
+import Svg, { Circle, Defs, G, LinearGradient, Path, Stop } from 'react-native-svg'
 
 import { color, font, radius, space } from './theme'
 
@@ -32,16 +32,21 @@ export const Icon = ({ name, size = 22, tint = color.text2 }: { name: IconName; 
   <MaterialIcons name={name} size={size} color={tint} />
 )
 
-/** The Tellslip mark on its orange tile. */
-export function Mark({ size = 32 }: { size?: number }) {
+const MarkGlyph = ({ size, ink }: { size: number; ink: string }) => (
+  <Svg width={size} height={size} viewBox="0 0 120 120">
+    <G transform="translate(-4.750 6.340)" fill={ink}>
+      <Path d="M102.20 9.82 L65.14 19.75 L17.80 19.75 L17.80 31.25 L55.40 31.25 L55.40 49.10 L75.40 53.90 L75.40 28.91 L102.20 21.73 Z" />
+      <Path d="M79.97 66.10 L60.15 60.60 L58.43 110.00 L78.44 110.00 Z" />
+    </G>
+  </Svg>
+)
+
+/** The Tellslip mark: on its orange tile, or bare in ink where the orange is already behind it. */
+export function Mark({ size = 32, bare = false, ink = color.inkOnBrand }: { size?: number; bare?: boolean; ink?: string }) {
+  if (bare) return <MarkGlyph size={size} ink={ink} />
   return (
     <View style={[s.mark, { width: size, height: size, borderRadius: size * 0.28 }]}>
-      <Svg width={size * 0.8} height={size * 0.8} viewBox="0 0 120 120">
-        <G transform="translate(-4.750 6.340)" fill={color.inkOnBrand}>
-          <Path d="M102.20 9.82 L65.14 19.75 L17.80 19.75 L17.80 31.25 L55.40 31.25 L55.40 49.10 L75.40 53.90 L75.40 28.91 L102.20 21.73 Z" />
-          <Path d="M79.97 66.10 L60.15 60.60 L58.43 110.00 L78.44 110.00 Z" />
-        </G>
-      </Svg>
+      <MarkGlyph size={size * 0.8} ink={ink} />
     </View>
   )
 }
@@ -121,9 +126,9 @@ export function Button(p: {
   )
 }
 
-/** A square icon button for a bar: settings, back. */
-export const IconButton = ({ name, label, onPress, tint = color.text }: { name: IconName; label: string; onPress: () => void; tint?: string }) => (
-  <Press label={label} hitSlop={8} onPress={onPress} style={s.iconButton} pressedStyle={s.otherPressed}>
+/** A square icon button for a bar: settings, back. `outlined` draws its edge in the ink colour. */
+export const IconButton = ({ name, label, onPress, tint = color.text, outlined = false }: { name: IconName; label: string; onPress: () => void; tint?: string; outlined?: boolean }) => (
+  <Press label={label} hitSlop={8} onPress={onPress} style={[s.iconButton, outlined && { borderWidth: 1.5, borderColor: tint }]} pressedStyle={s.otherPressed}>
     <Icon name={name} size={22} tint={tint} />
   </Press>
 )
@@ -196,12 +201,46 @@ export const ClusterBadge = ({ label, ink = color.text2 }: { label: string; ink?
   <Small style={[s.badgeText, { color: ink }]}>{label}</Small>
 )
 
-/** A token's first letters on a tile, in place of a logo we do not fetch. */
-export const TokenTile = ({ text, tint = color.text2 }: { text: string; tint?: string }) => (
-  <View style={s.tile}>
-    <Text style={[s.tileText, { color: tint }]}>{(text.length <= 3 ? text : text.slice(0, 2)).toUpperCase()}</Text>
-  </View>
+/** The practice coin's own icon: a target, because it exists to be practised on. */
+const PracticeCoin = ({ size }: { size: number }) => (
+  <Svg width={size} height={size} viewBox="0 0 36 36">
+    <Circle cx={18} cy={18} r={18} fill="#1F2A38" />
+    <Circle cx={18} cy={18} r={11.5} fill="none" stroke={color.text} strokeWidth={2} />
+    <Circle cx={18} cy={18} r={6.5} fill="none" stroke={color.text} strokeWidth={2} opacity={0.55} />
+    <Circle cx={18} cy={18} r={3} fill={color.brand} />
+  </Svg>
 )
+
+/** SOL's mark in its own colours, for the practice quote paid out on devnet. */
+const SolCoin = ({ size }: { size: number }) => (
+  <Svg width={size} height={size} viewBox="0 0 36 36">
+    <Defs>
+      <LinearGradient id="sol" x1="0" y1="1" x2="1" y2="0">
+        <Stop offset="0" stopColor="#9945FF" />
+        <Stop offset="1" stopColor="#14F195" />
+      </LinearGradient>
+    </Defs>
+    <Circle cx={18} cy={18} r={18} fill="#000000" />
+    <Path d="M11.5 10 H27.5 L24.5 13.6 H8.5 Z M8.5 16.2 H24.5 L27.5 19.8 H11.5 Z M11.5 22.4 H27.5 L24.5 26 H8.5 Z" fill="url(#sol)" />
+  </Svg>
+)
+
+/** A colour per mint, so unknown tokens are told apart before their logo loads. */
+const hue = (key: string) => [...key].reduce((h, c) => (h * 31 + c.charCodeAt(0)) % 360, 7)
+
+/**
+ * A token's icon: its logo when we have one, the practice coins' own marks,
+ * else its first letter on a disc coloured by its mint.
+ */
+export function TokenIcon({ kind, symbol, mint, size = 38 }: { kind: 'practice' | 'sol' | 'other'; symbol: string; mint: string; size?: number }) {
+  if (kind === 'practice') return <PracticeCoin size={size} />
+  if (kind === 'sol') return <SolCoin size={size} />
+  return (
+    <View style={[s.disc, { width: size, height: size, borderRadius: size / 2, backgroundColor: `hsl(${hue(mint)}, 35%, 28%)` }]}>
+      <Text style={s.discText}>{symbol.slice(0, 1).toUpperCase()}</Text>
+    </View>
+  )
+}
 
 /** Real steps only (docs/design.md): where you are in a flow. */
 export function Steps({ at, of }: { at: number; of: number }) {
@@ -267,7 +306,7 @@ export function ActionBar({ actions }: { actions: Action[] }) {
           {i > 0 ? <View style={s.actionSep} /> : null}
           <Press label={a.label} onPress={a.onPress} style={s.action} pressedStyle={s.actionPressed}>
             <Icon name={a.icon} size={22} tint={a.tint ?? color.text} />
-            <Small style={s.actionText}>{a.label}</Small>
+            <Small style={[s.actionText, a.tint ? { color: a.tint } : null]}>{a.label}</Small>
           </Press>
         </View>
       ))}
@@ -310,8 +349,8 @@ export const s = StyleSheet.create({
   listPressed: { opacity: 0.7 },
   listIcon: { width: 36, height: 36, borderRadius: radius.s, backgroundColor: color.raised, alignItems: 'center', justifyContent: 'center' },
   badgeText: { fontFamily: font.bodyBold, fontSize: 12.5 },
-  tile: { width: 36, height: 36, borderRadius: radius.s, backgroundColor: color.raised, alignItems: 'center', justifyContent: 'center' },
-  tileText: { fontFamily: font.head, fontSize: 12.5 },
+  disc: { alignItems: 'center', justifyContent: 'center' },
+  discText: { fontFamily: font.head, fontSize: 15, color: color.text },
   tokenRow: { flexDirection: 'row', alignItems: 'center', gap: space.m - 4, paddingVertical: space.m - 4 },
   steps: { flexDirection: 'row', gap: 6 },
   stepBar: { flex: 1, height: 3, borderRadius: 2, backgroundColor: color.line },

@@ -7,14 +7,14 @@ import { Redirect, router, useFocusEffect } from 'expo-router'
 import { setStatusBarStyle } from 'expo-status-bar'
 import { useCallback } from 'react'
 import { RefreshControl, ScrollView, StyleSheet, View } from 'react-native'
-import { SafeAreaView } from 'react-native-safe-area-context'
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
 
 import { short, units, when } from '@/tellslip/format'
 import { useBags, useGuards, useOwner, useRefreshOnFocus, useRevoke } from '@/tellslip/hooks'
 import { practiceMints, practiceQuotes } from '@/tellslip/practice'
 import { receipts, welcomed } from '@/tellslip/storage'
 import { color, font, radius, space } from '@/tellslip/theme'
-import { headline, soonestDays, summary } from '@/tellslip/watch'
+import { blockState, headline } from '@/tellslip/watch'
 import {
   ActionBar,
   Body,
@@ -24,13 +24,13 @@ import {
   Enter,
   IconButton,
   ListRow,
-  Mono,
+  Mark,
   Press,
   Section,
   SkeletonRow,
   Small,
   Strong,
-  TokenTile,
+  TokenIcon,
 } from '@/tellslip/ui'
 
 const symbolOf = (mint: Address) => (practiceMints().includes(mint) ? 'PRAC' : practiceQuotes().includes(mint) ? 'practice SOL' : short(mint))
@@ -39,7 +39,8 @@ export default function Bags() {
   const { wallet, connected, owner } = useOwner()
   const bags = useBags(owner)
   const guards = useGuards(owner)
-  const { revoke, busy } = useRevoke()
+  const { revoke } = useRevoke()
+  const insets = useSafeAreaInsets()
   useRefreshOnFocus()
   // Dark icons on the orange block, light ones everywhere else.
   useFocusEffect(
@@ -53,13 +54,12 @@ export default function Bags() {
 
   const gs = guards.data ?? []
   const byMint = new Map(gs.map((g) => [g.guard.mint as string, g]))
-  const selling = gs.some((g) => g.guard.status === STATUS_TRIPPED)
   const head = headline(
     gs.map((g) => g.guard),
     symbolOf,
     (v) => units(v, 6, 0),
   )
-  const days = soonestDays(gs.map((g) => g.guard))
+  const state = blockState(gs.map((g) => g.guard))
   const history = receipts()
   const tokens = bags.data ?? []
   const loading = !!owner && bags.isLoading
@@ -79,26 +79,29 @@ export default function Bags() {
           />
         }
       >
-        <View style={st.block}>
+        <View style={[st.block, state.selling && st.blockSelling]}>
           <View style={st.bar}>
+            <Mark bare size={26} />
             <Strong style={st.word}>Tellslip</Strong>
             <ClusterBadge label="Devnet" ink={color.inkOnBrand} />
-            <IconButton name="settings" label="Settings" tint={color.inkOnBrand} onPress={() => router.push('/settings')} />
+            <IconButton name="settings" label="Settings" tint={color.inkOnBrand} outlined onPress={() => router.push('/settings')} />
           </View>
-          <Small style={st.label}>Guarded now</Small>
+          <Small style={st.label}>{state.label}</Small>
           <View style={st.amountLine}>
             <Body style={st.amount}>{head.amount}</Body>
             <Strong style={st.unit}>{head.unit}</Strong>
           </View>
-          <View accessibilityLiveRegion="polite" style={[st.belt, selling && st.beltSelling]}>
-            <Small style={st.beltText} numberOfLines={1}>
-              {summary(gs.map((g) => g.guard))}
-            </Small>
-            {days !== null ? <Small style={st.beltText}>{days === 1 ? '1 day' : `${days} days`}</Small> : null}
+          <View accessibilityLiveRegion="polite" style={st.facts}>
+            {state.facts.map((f, i) => (
+              <View key={f} style={st.fact}>
+                {i > 0 ? <View style={st.factRule} /> : null}
+                <Small style={st.factText}>{f}</Small>
+              </View>
+            ))}
           </View>
         </View>
 
-        <View style={st.sheet}>
+        <View style={[st.sheet, { paddingBottom: space.l + insets.bottom }]}>
           <ActionBar
             actions={[
               { icon: 'science', label: 'Practice', onPress: () => router.push('/practice') },
@@ -108,6 +111,7 @@ export default function Bags() {
                 onPress: () => (connected ? router.push('/settings') : void wallet.connect().catch(() => {})),
               },
               { icon: 'receipt-long', label: 'Receipts', onPress: () => router.push('/receipts') },
+              { icon: 'block', label: 'Revoke all', tint: color.tripped, onPress: () => void revoke() },
             ]}
           />
 
@@ -121,6 +125,8 @@ export default function Bags() {
             ) : null}
             {tokens.map((b, i) => {
               const sym = symbolOf(b.mint)
+              const kind = practiceMints().includes(b.mint) ? 'practice' : practiceQuotes().includes(b.mint) ? 'sol' : 'other'
+              const name = kind === 'practice' ? 'Practice coin' : kind === 'sol' ? 'Practice SOL' : short(b.mint)
               const g = byMint.get(b.mint)
               const practice = practiceMints().includes(b.mint)
               const paid = practiceQuotes().includes(b.mint)
@@ -131,7 +137,7 @@ export default function Bags() {
                 : practice
                   ? { text: 'Not guarded', tint: color.muted }
                   : paid
-                    ? { text: 'Paid out by your practice guards', tint: color.muted }
+                    ? { text: 'Paid out by your guards', tint: color.muted }
                     : { text: 'Guards open with mainnet', tint: color.muted }
               const open = g
                 ? () => router.push({ pathname: '/guard/[address]', params: { address: g.address } })
@@ -141,10 +147,10 @@ export default function Bags() {
               return (
                 <Enter key={b.mint} index={i}>
                   <Press label={g ? `Guard on ${sym}` : practice ? `Guard ${sym}` : undefined} disabled={!open} onPress={open} style={st.token} pressedStyle={st.tokenPressed}>
-                    <TokenTile text={paid ? 'SOL' : sym} tint={g ? color.brand : color.text2} />
+                    <TokenIcon kind={kind} symbol={sym} mint={b.mint} />
                     <View style={{ flex: 1, gap: 2 }}>
-                      <Strong numberOfLines={1}>{sym}</Strong>
-                      <Mono style={st.mint}>{short(b.mint)}</Mono>
+                      <Strong numberOfLines={1}>{name}</Strong>
+                      <Small numberOfLines={1}>{kind === 'sol' ? 'SOL on devnet' : kind === 'practice' ? 'PRAC on devnet' : 'Token'}</Small>
                     </View>
                     <View style={st.right}>
                       <Strong>{units(b.amount, b.decimals)}</Strong>
@@ -192,9 +198,6 @@ export default function Bags() {
         </View>
       </ScrollView>
 
-      <SafeAreaView edges={['bottom']} style={st.foot}>
-        <Button label="Revoke all" kind="danger" busy={busy} onPress={() => void revoke()} />
-      </SafeAreaView>
     </SafeAreaView>
   )
 }
@@ -205,23 +208,16 @@ const st = StyleSheet.create({
   content: { flexGrow: 1 },
   block: { paddingHorizontal: space.m, paddingBottom: space.xl + space.s },
   bar: { flexDirection: 'row', alignItems: 'center', gap: space.s, paddingVertical: space.xs },
-  word: { flex: 1, fontFamily: font.head, fontSize: 18, color: color.inkOnBrand, letterSpacing: -0.3 },
+  word: { flex: 1, marginLeft: 2, fontFamily: font.head, fontSize: 18, color: color.inkOnBrand, letterSpacing: -0.3 },
   label: { marginTop: space.l, color: color.inkOnBrand, opacity: 0.7, fontFamily: font.bodyBold },
   amountLine: { flexDirection: 'row', alignItems: 'baseline', gap: space.s, flexWrap: 'wrap' },
   amount: { fontFamily: font.amount, fontSize: 44, lineHeight: 52, color: color.inkOnBrand, letterSpacing: -1.4, fontVariant: ['tabular-nums'] },
   unit: { fontSize: 18, color: color.inkOnBrand },
-  belt: {
-    marginTop: space.m,
-    backgroundColor: color.brandDeep,
-    borderRadius: radius.s,
-    paddingHorizontal: space.m - 4,
-    paddingVertical: space.s,
-    flexDirection: 'row',
-    gap: space.s,
-    justifyContent: 'space-between',
-  },
-  beltSelling: { backgroundColor: color.tripped },
-  beltText: { color: color.inkOnBrand, fontFamily: font.bodyBold, flexShrink: 1 },
+  blockSelling: { backgroundColor: color.tripped },
+  facts: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', marginTop: space.xs },
+  fact: { flexDirection: 'row', alignItems: 'center' },
+  factRule: { width: 1, height: 12, backgroundColor: color.inkOnBrand, opacity: 0.35, marginHorizontal: space.s + 2 },
+  factText: { color: color.inkOnBrand, fontFamily: font.bodyMedium, fontSize: 14 },
   sheet: {
     flex: 1,
     marginTop: -space.l,
@@ -235,9 +231,7 @@ const st = StyleSheet.create({
   },
   token: { flexDirection: 'row', alignItems: 'center', gap: space.m - 4, paddingVertical: space.m - 4, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: color.line },
   tokenPressed: { opacity: 0.7 },
-  mint: { fontSize: 11.5, color: color.muted },
   right: { alignItems: 'flex-end', gap: 2, maxWidth: '48%' },
   empty: { paddingVertical: space.m },
   hint: { borderWidth: 1, borderColor: color.line, borderStyle: 'dashed', backgroundColor: 'transparent' },
-  foot: { backgroundColor: color.bg, paddingHorizontal: space.m, paddingTop: space.s, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: color.line },
 })

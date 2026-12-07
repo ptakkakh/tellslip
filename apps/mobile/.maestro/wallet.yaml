@@ -57,7 +57,7 @@ name: wallet
 - tapOn: Done
 # The coin was sold; the proceeds, in the practice quote, are in the wallet.
 - extendedWaitUntil:
-    visible: Paid out by your practice guards
+    visible: Paid out by your guards
     timeout: 30000
 
 # A second guard, revoked: the wallet signs "Revoke all".

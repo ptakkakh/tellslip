@@ -47,11 +47,11 @@ name: practice
 - tapOn: Done
 # Home keeps the receipt and shows the proceeds as practice SOL.
 - extendedWaitUntil:
-    visible: Your bags
+    visible: Guarded
     timeout: 30000
 - assertVisible: Nothing armed
 - extendedWaitUntil:
-    visible: Paid out by your practice guards
+    visible: Paid out by your guards
     timeout: 30000
 - scrollUntilVisible:
     element: Receipts

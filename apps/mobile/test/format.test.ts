@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { TRUST, explorerAddress, explorerTx, oneShotFact, pctChange, short, units, when } from '../src/tellslip/format'
+import { TRUST, dayMonth, explorerAddress, explorerTx, oneShotFact, pctChange, short, units, when } from '../src/tellslip/format'
 import { color } from '../src/tellslip/theme'
 
 describe('oneShotFact', () => {
@@ -56,6 +56,8 @@ describe('explorer links', () => {
 describe('when', () => {
   it('writes the local day, month and time with leading zeros', () => {
     expect(when(new Date(2026, 11, 7, 8, 5).getTime())).toBe('7 Dec, 08:05')
+    expect(dayMonth(new Date(2027, 0, 6, 23, 59).getTime())).toBe('6 Jan')
+    expect(dayMonth(new Date(2026, 11, 31, 0, 1).getTime())).toBe('31 Dec')
     expect(when(new Date(2026, 0, 31, 23, 59).getTime())).toBe('31 Jan, 23:59')
     const names = Array.from({ length: 12 }, (_, m) => when(new Date(2026, m, 1, 12, 0).getTime()).split(' ')[1])
     expect(names).toEqual(['Jan,', 'Feb,', 'Mar,', 'Apr,', 'May,', 'Jun,', 'Jul,', 'Aug,', 'Sep,', 'Oct,', 'Nov,', 'Dec,'])

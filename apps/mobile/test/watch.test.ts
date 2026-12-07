@@ -2,7 +2,7 @@ import { type Address, getBase64Decoder } from '@solana/kit'
 import { CLASS_EARLY, CLASS_INSIDER, type Guard, STATUS_ARMED, STATUS_TRIPPED } from '@tellslip/sdk'
 import { describe, expect, it } from 'vitest'
 
-import { changeBps, daysLeft, headline, progress, ruleLines, soonestDays, summary, watchedNow } from '../src/tellslip/watch'
+import { changeBps, daysLeft, headline, progress, blockState, ruleLines, watchedNow } from '../src/tellslip/watch'
 
 const A = 'So11111111111111111111111111111111111111112' as Address
 const w = (cls: number, baseline: bigint) => ({ account: A, class: cls, baseline })
@@ -78,13 +78,24 @@ describe('daysLeft', () => {
   })
 })
 
-describe('summary', () => {
-  it('says what is armed and what is selling', () => {
-    expect(summary([])).toBe('Nothing armed')
-    expect(summary([guard(STATUS_ARMED, 7)])).toBe('1 guard armed, watching 7 wallets')
-    expect(summary([guard(STATUS_ARMED, 2), guard(STATUS_ARMED, 3)])).toBe('2 guards armed, watching 5 wallets')
-    expect(summary([guard(STATUS_ARMED, 2), guard(STATUS_TRIPPED, 3)])).toBe('A guard is selling')
-    expect(summary([guard(STATUS_TRIPPED, 2), guard(STATUS_TRIPPED, 3)])).toBe('2 guards are selling')
+describe('blockState', () => {
+  const g = (status: number, n: number, expiresAt: bigint) => ({ ...guard(status, n), expiresAt }) as unknown as Guard
+  const jan6 = BigInt(Math.floor(new Date(2027, 0, 6, 12, 0).getTime() / 1000))
+  const jan9 = BigInt(Math.floor(new Date(2027, 0, 9, 12, 0).getTime() / 1000))
+  it('says nothing is armed without guards', () => {
+    expect(blockState([])).toEqual({ label: 'Guarded', selling: false, facts: ['Nothing armed'] })
+  })
+  it('lists the watched wallets and the first end date, as facts', () => {
+    expect(blockState([g(STATUS_ARMED, 6, jan9)])).toEqual({ label: 'Guarded', selling: false, facts: ['6 wallets watched', 'ends 9 Jan'] })
+    expect(blockState([g(STATUS_ARMED, 2, jan9), g(STATUS_ARMED, 3, jan6)])).toEqual({
+      label: 'Guarded',
+      selling: false,
+      facts: ['2 guards', '5 wallets watched', 'ends 6 Jan'],
+    })
+  })
+  it('turns to selling when a guard tripped', () => {
+    expect(blockState([g(STATUS_ARMED, 2, jan9), g(STATUS_TRIPPED, 3, jan9)])).toEqual({ label: 'Selling', selling: true, facts: ['A guard is selling'] })
+    expect(blockState([g(STATUS_TRIPPED, 2, jan9), g(STATUS_TRIPPED, 3, jan9)])).toEqual({ label: 'Selling', selling: true, facts: ['2 guards are selling'] })
   })
 })
 
@@ -99,11 +110,6 @@ describe('headline', () => {
   it('counts guards across coins, and says zero without any', () => {
     expect(headline([coin('M1', 5n), coin('M2', 7n)], sym as never, fmt)).toEqual({ amount: '2', unit: 'guards' })
     expect(headline([], sym as never, fmt)).toEqual({ amount: '0', unit: 'tokens' })
-  })
-  it('gives the days until the first guard expires', () => {
-    expect(soonestDays([], 0)).toBeNull()
-    expect(soonestDays([coin('M1', 1n, 86_400n * 9n), coin('M1', 1n, 86_400n * 4n)], 0)).toBe(4)
-    expect(soonestDays([coin('M1', 1n, BigInt(Math.floor(Date.now() / 1000) + 86_400 * 2 + 60))])).toBe(2)
   })
 })
 

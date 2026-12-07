@@ -9,13 +9,19 @@ state first, one decision per screen, nothing decorative.
 - Native Android: the native stack navigator, system switches and bottom
   sheets, Material 3 as the skeleton with our own tokens on top. Nothing that
   looks like a web page in a phone frame.
-- One main screen. At the top an orange block holds the one number that
-  matters, what is guarded now, and a belt under it with the state in words.
-  A dark sheet slides over the block with the joined action bar, the tokens
-  and the receipts. No tab bar, no floating action button, no greeting, no
+- One main screen. At the top an orange block holds the mark and the
+  wordmark, the one number that matters (what is guarded now) and a line of
+  plain facts under it: wallets watched, when the first guard ends. The block
+  turns red while a guard sells. A dark sheet slides over the block with the
+  joined action bar (practice, wallet, receipts, "Revoke all"), the tokens and
+  the receipts. No tab bar, no floating action button, no greeting, no
   portfolio value.
-- "Revoke all" is visible on the main screen, on every receipt and in the
-  notification of an armed guard.
+- "Revoke all" is visible on the main screen (in the action bar, in red), on
+  every receipt and in the notification of an armed guard.
+- Tokens show their own icon: the logo when there is one, the practice coin's
+  target and SOL's mark for practice, else a disc coloured by the mint. Never
+  letters on a grey tile. A row names the token and its symbol; the mint stays
+  on the guard screen.
 - Icons: Material Symbols, one style, only where they mean an action or a state.
   No emoji anywhere in the interface.
 - Haptics: confirm when a guard is armed, a distinct pattern when a receipt
@@ -71,6 +77,14 @@ Tokens are named after state, never `primary` or `accent`.
   screen; "Revoke all" is an outlined red rectangle.
 - The receipt motif (a printed slip with torn edges and dotted leaders) is
   only for receipts of a sale, never for other cards.
+- No status sentence in a tinted box ("1 guard armed, watching 6 wallets" on
+  a darker shade of the same colour). It is the stock banner of generated
+  interfaces: a container that adds no order, a count spelled out in a
+  template sentence, and the meta pushed to the right edge. State goes in the
+  label above the number and in the colour of the block; the numbers stand
+  as separate facts, the way a wallet shows a balance and its change.
+- No full-width outlined button pinned under the list. Actions live in the
+  action bar; a screen has at most one big button, and it means "go on".
 
 ## Screens
 

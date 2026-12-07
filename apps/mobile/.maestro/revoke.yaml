@@ -32,7 +32,7 @@ name: revoke
     timeout: 30000
 - tapOn: Close
 - extendedWaitUntil:
-    visible: "1 guard armed, watching .* wallets"
+    visible: ".* wallets watched"
     timeout: 30000
 - tapOn: Guard on PRAC
 - extendedWaitUntil:
