@@ -1,1 +1,3 @@
 {"at":"2026-12-07T17:00:31Z","check":"worker","http":200,"body":{"ok":true,"time":"2026-12-07T17:00:31.638Z"}}
+{"at":"2026-12-08T04:59:22Z","check":"worker","http":200,"body":{"ok":true,"time":"2026-12-08T04:59:23.260Z"}}
+{"at":"2026-12-08T04:59:22Z","check":"canary","http":200,"body":{"cluster":"devnet","keeper":"4xjEWqTRZNsrfQSScgGe2fj3tkNSEQxqZ9SBJRsrvVVP","last":{"slot":"530710267","guards":0,"decisions":{},"sent":0,"errors":0,"at":"2026-12-08T04:59:27.047Z"},"lastError":null,"canary":null}}
