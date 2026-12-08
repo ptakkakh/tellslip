@@ -32,7 +32,7 @@ function AppWalletProviders({ children }: PropsWithChildren) {
 
   return (
     <MobileWalletProvider cluster={cluster} identity={identity}>
-      <View style={{ flex: 1, backgroundColor: '#0B0D10' }}>
+      <View style={{ flex: 1, backgroundColor: '#1B130C' }}>
         {children}
       </View>
     </MobileWalletProvider>

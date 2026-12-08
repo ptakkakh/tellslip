@@ -2,7 +2,7 @@
   "expo": {
     "android": {
       "adaptiveIcon": {
-        "backgroundColor": "#FF8A4C",
+        "backgroundColor": "#FFB38A",
         "foregroundImage": "./assets/images/android-icon-foreground.png",
         "monochromeImage": "./assets/images/android-icon-monochrome.png"
       },
@@ -39,7 +39,7 @@
             "image": "./assets/images/splash-icon.png",
             "imageWidth": 160
           },
-          "backgroundColor": "#0B0D10"
+          "backgroundColor": "#1B130C"
         }
       ],
       "expo-status-bar",
@@ -61,6 +61,6 @@
       "output": "static"
     },
     "version": "0.1.0",
-    "backgroundColor": "#0B0D10"
+    "backgroundColor": "#1B130C"
   }
 }

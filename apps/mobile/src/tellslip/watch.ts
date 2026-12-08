@@ -8,6 +8,8 @@ import {
   EARLY_EXITS_NEEDED,
   EARLY_EXIT_BPS,
   EARLY_FALL_BPS,
+  FLOOR_BPS,
+  GUARD_LIFETIME_SECS,
   INSIDER_FALL_BPS,
   type Guard,
   STATUS_TRIPPED,
@@ -77,21 +79,48 @@ export function daysLeft(expiresAt: bigint, nowSecs = Date.now() / 1000): number
   return Math.max(0, Math.floor((Number(expiresAt) - nowSecs) / 86_400))
 }
 
+export type GuardBar = { tone: 'armed' | 'tripped'; fill: number; left: string; right: string }
+
 /**
- * What the orange block says under its number: a label above it and plain
- * facts below it, with no sentence built around them.
+ * The bar under the home screen's number: how much of the guard's 30 days has
+ * passed (every arm or extend sets the end 30 days out, so the start is known),
+ * or a full red bar while a guard sells. Nothing without guards.
  */
-export function blockState(guards: Guard[]): { label: string; selling: boolean; facts: string[] } {
-  if (!guards.length) return { label: 'Guarded', selling: false, facts: ['Nothing armed'] }
-  const selling = guards.filter((g) => g.status === STATUS_TRIPPED).length
-  if (selling) return { label: 'Selling', selling: true, facts: [selling === 1 ? 'A guard is selling' : `${selling} guards are selling`] }
-  const wallets = guards.reduce((n, g) => n + g.watched.length, 0)
+export function guardBar(guards: Guard[], nowSecs = Date.now() / 1000): GuardBar | null {
+  if (!guards.length) return null
+  if (guards.some((g) => g.status === STATUS_TRIPPED)) return { tone: 'tripped', fill: 1, left: 'Selling', right: `Never below ${Number(FLOOR_BPS) / 100}%` }
   const ends = Math.min(...guards.map((g) => Number(g.expiresAt)))
-  return {
-    label: 'Guarded',
-    selling: false,
-    facts: [...(guards.length > 1 ? [`${guards.length} guards`] : []), `${wallets} wallets watched`, `ends ${dayMonth(ends * 1000)}`],
-  }
+  const fill = Math.min(1, Math.max(0, (nowSecs - (ends - GUARD_LIFETIME_SECS)) / GUARD_LIFETIME_SECS))
+  const d = daysLeft(BigInt(ends), nowSecs)
+  const left = d === 0 ? 'Less than a day left' : d === 1 ? '1 day left' : `${d} days left`
+  return { tone: 'armed', fill, left: guards.length > 1 ? `${guards.length} guards` : 'Guarded', right: `${left}, ends ${dayMonth(ends * 1000)}` }
+}
+
+/**
+ * The sentence under the home screen's number. With one armed guard and its
+ * watched balances read, the rule closest to setting it off; else how many
+ * wallets are watched. Empty without guards.
+ */
+export function homeLine(guards: Guard[], p?: Progress): string {
+  if (!guards.length) return ''
+  const selling = guards.filter((g) => g.status === STATUS_TRIPPED).length
+  if (selling) return selling === 1 ? 'The watched wallets are selling. Selling yours now.' : `${selling} guards are selling yours now.`
+  const n = guards.reduce((sum, g) => sum + g.watched.length, 0)
+  const wallets = `${n} ${n === 1 ? 'wallet' : 'wallets'} watched`
+  if (guards.length > 1) return `${guards.length} guards, ${wallets}.`
+  if (!p) return `${wallets}.`
+  const pct = (bps: bigint) => `${Number(bps) / 100}%`
+  const rules = [
+    ...(p.insiders > 0 ? [{ share: Number(p.insidersFellBps) / Number(INSIDER_FALL_BPS), text: `Insiders down ${pct(p.insidersFellBps)} of the ${pct(INSIDER_FALL_BPS)} that sets it off.` }] : []),
+    ...(p.early > 0
+      ? [
+          { share: p.earlyExits / EARLY_EXITS_NEEDED, text: `${p.earlyExits} of the ${EARLY_EXITS_NEEDED} early exits that set it off.` },
+          { share: Number(p.earlyFellBps) / Number(EARLY_FALL_BPS), text: `Early buyers down ${pct(p.earlyFellBps)} of the ${pct(EARLY_FALL_BPS)} that sets it off.` },
+        ]
+      : []),
+  ]
+  const top = rules.reduce<(typeof rules)[number] | null>((a, r) => (r.share > (a?.share ?? 0) ? r : a), null)
+  return top ? top.text : `${wallets}. None has sold.`
 }
 
 /** Current balances of the watched accounts; a closed account counts as zero. */

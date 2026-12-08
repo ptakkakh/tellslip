@@ -13,10 +13,11 @@ import Animated, {
   withTiming,
 } from 'react-native-reanimated'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
-import Svg, { Circle, Defs, Ellipse, G, LinearGradient, Path, Rect, Stop } from 'react-native-svg'
+import Svg, { Circle, Ellipse, G, Path, Rect } from 'react-native-svg'
 
+import { Glyph, Wordmark } from './brand'
 import { dismissNotice, notices, subscribeNotices } from './notice'
-import { color, font, radius, space } from './theme'
+import { color, font, motion, radius, space } from './theme'
 
 type T = { children: ReactNode; style?: StyleProp<TextStyle>; selectable?: boolean; numberOfLines?: number }
 
@@ -36,24 +37,22 @@ export const Icon = ({ name, size = 22, tint = color.text2 }: { name: IconName; 
   <MaterialIcons name={name} size={size} color={tint} />
 )
 
-const MarkGlyph = ({ size, ink }: { size: number; ink: string }) => (
-  <Svg width={size} height={size} viewBox="0 0 120 120">
-    <G transform="translate(-4.750 6.340)" fill={ink}>
-      <Path d="M102.20 9.82 L65.14 19.75 L17.80 19.75 L17.80 31.25 L55.40 31.25 L55.40 49.10 L75.40 53.90 L75.40 28.91 L102.20 21.73 Z" />
-      <Path d="M79.97 66.10 L60.15 60.60 L58.43 110.00 L78.44 110.00 Z" />
-    </G>
-  </Svg>
-)
-
-/** The Tellslip mark: on its orange tile, or bare in ink where the orange is already behind it. */
+/** The Tellslip mark: on its apricot tile, or bare in ink. */
 export function Mark({ size = 32, bare = false, ink = color.inkOnBrand }: { size?: number; bare?: boolean; ink?: string }) {
-  if (bare) return <MarkGlyph size={size} ink={ink} />
+  if (bare) return <Glyph size={size} color={ink} />
   return (
-    <View style={[s.mark, { width: size, height: size, borderRadius: size * 0.28 }]}>
-      <MarkGlyph size={size * 0.8} ink={ink} />
+    <View style={[s.mark, { width: size, height: size, borderRadius: size * 0.27 }]}>
+      <Glyph size={size * 0.8} color={ink} />
     </View>
   )
 }
+
+/** A screen's big words: Archivo, for a title that stands on its own. */
+export const Display = ({ children, style }: T) => (
+  <Text accessibilityRole="header" style={[s.display, style]}>
+    {children}
+  </Text>
+)
 
 const AnimatedPressable = Animated.createAnimatedComponent(Pressable)
 
@@ -208,24 +207,18 @@ export const ClusterBadge = ({ label, ink = color.text2 }: { label: string; ink?
 /** The practice coin's own icon: a target, because it exists to be practised on. */
 const PracticeCoin = ({ size }: { size: number }) => (
   <Svg width={size} height={size} viewBox="0 0 36 36">
-    <Circle cx={18} cy={18} r={18} fill="#1F2A38" />
+    <Circle cx={18} cy={18} r={18} fill={color.raised} />
     <Circle cx={18} cy={18} r={11.5} fill="none" stroke={color.text} strokeWidth={2} />
     <Circle cx={18} cy={18} r={6.5} fill="none" stroke={color.text} strokeWidth={2} opacity={0.55} />
     <Circle cx={18} cy={18} r={3} fill={color.brand} />
   </Svg>
 )
 
-/** SOL's mark in its own colours, for the practice quote paid out on devnet. */
+/** Practice SOL: SOL's three bars in sand on a brown disc, not SOL's own colours, since it is not SOL. */
 const SolCoin = ({ size }: { size: number }) => (
   <Svg width={size} height={size} viewBox="0 0 36 36">
-    <Defs>
-      <LinearGradient id="sol" x1="0" y1="1" x2="1" y2="0">
-        <Stop offset="0" stopColor="#9945FF" />
-        <Stop offset="1" stopColor="#14F195" />
-      </LinearGradient>
-    </Defs>
-    <Circle cx={18} cy={18} r={18} fill="#000000" />
-    <Path d="M11.5 10 H27.5 L24.5 13.6 H8.5 Z M8.5 16.2 H24.5 L27.5 19.8 H11.5 Z M11.5 22.4 H27.5 L24.5 26 H8.5 Z" fill="url(#sol)" />
+    <Circle cx={18} cy={18} r={18} fill="#4A3828" />
+    <Path d="M12.5 11 H25.5 L23.1 13.6 H10.1 Z M10.1 16.7 H23.1 L25.5 19.3 H12.5 Z M12.5 22.4 H25.5 L23.1 25 H10.1 Z" fill="#F2DDB4" />
   </Svg>
 )
 
@@ -377,24 +370,89 @@ export const Enter = ({ children, index = 0 }: { children: ReactNode; index?: nu
 
 export type Action = { icon: IconName; label: string; onPress: () => void; tint?: string }
 
-/** The joined bar of main actions under the header. */
+/** The main actions under the header: a tile each, its name under it. */
 export function ActionBar({ actions }: { actions: Action[] }) {
   return (
     <View style={s.actionBar}>
-      {actions.map((a, i) => (
-        <View key={a.label} style={s.actionCell}>
-          {i > 0 ? <View style={s.actionSep} /> : null}
-          <Press label={a.label} onPress={a.onPress} style={s.action} pressedStyle={s.actionPressed}>
+      {actions.map((a) => (
+        <Press key={a.label} label={a.label} onPress={a.onPress} style={s.action} pressedStyle={s.actionPressed}>
+          <View style={s.actionTile}>
             <Icon name={a.icon} size={22} tint={a.tint ?? color.text} />
-            <Small style={[s.actionText, a.tint ? { color: a.tint } : null]}>{a.label}</Small>
-          </Press>
-        </View>
+          </View>
+          <Small style={s.actionText}>{a.label}</Small>
+        </Press>
       ))}
     </View>
   )
 }
 
 export const Divider = () => <View style={s.divider} />
+
+/** The home screen's top: the mark on its tile, the wordmark, the cluster while it is not mainnet, one action. */
+export function AppHeader({ cluster, trailing }: { cluster?: string; trailing?: ReactNode }) {
+  return (
+    <View style={s.appHeader}>
+      <Mark size={30} />
+      <Wordmark height={16} color={color.text} />
+      <View style={{ flex: 1 }} />
+      {cluster ? <Small style={s.cluster}>{cluster}</Small> : null}
+      {trailing}
+    </View>
+  )
+}
+
+/** An inner screen's top: back (or close), what it is, one action at the right. */
+export function TopBar({ onBack, icon = 'arrow-back', label = 'Back', title, trailing }: { onBack: () => void; icon?: IconName; label?: string; title?: string; trailing?: ReactNode }) {
+  return (
+    <View style={s.topBar}>
+      <IconButton name={icon} label={label} onPress={onBack} />
+      <Small style={s.topTitle} numberOfLines={1}>
+        {title ?? ''}
+      </Small>
+      {trailing ?? <View style={{ width: 40 }} />}
+    </View>
+  )
+}
+
+/** One big number in Archivo with its unit, and a sentence under it. */
+export function Hero({ amount, unit, line }: { amount: string; unit?: string; line?: string }) {
+  return (
+    <View>
+      <View style={s.amountLine}>
+        <Text style={s.heroAmount} numberOfLines={1} adjustsFontSizeToFit>
+          {amount}
+        </Text>
+        {unit ? <Text style={s.heroUnit}>{unit}</Text> : null}
+      </View>
+      {line ? (
+        <Text accessibilityLiveRegion="polite" style={s.heroLine}>
+          {line}
+        </Text>
+      ) : null}
+    </View>
+  )
+}
+
+/** A thick bar for how much of something has passed, its state on the left and what is left on the right. */
+export function TimeBar({ fill, tone, left, right }: { fill: number; tone: Tone; left: string; right?: string }) {
+  const pct = Math.round(Math.min(1, Math.max(0, fill)) * 1000) / 10
+  const w = useSharedValue(pct)
+  useEffect(() => {
+    w.set(withTiming(pct, { duration: motion.bar }))
+  }, [pct, w])
+  const anim = useAnimatedStyle(() => ({ width: `${w.value}%` }))
+  return (
+    <View accessibilityLabel={right ? `${left}, ${right}` : left}>
+      <View style={s.timeTrack}>
+        <Animated.View style={[s.timeFill, { backgroundColor: toneColor(tone) }, anim]} />
+      </View>
+      <View style={s.timeRow}>
+        <Small style={[s.timeLeft, { color: toneColor(tone) }]}>{left}</Small>
+        {right ? <Small style={s.timeRight}>{right}</Small> : null}
+      </View>
+    </View>
+  )
+}
 
 /**
  * The orange block at the top of a screen: its bar, a label, one big number
@@ -449,7 +507,7 @@ export function Island(p: { title: string; cluster?: string; leading?: ReactNode
   return (
     <View style={s.islandRow}>
       <Animated.View entering={reduce ? undefined : FadeIn.duration(180)} style={[s.island, !p.leading && s.islandMarkStart, !p.trailing && s.islandEnd]}>
-        {p.leading ?? <MarkGlyph size={22} ink={color.brand} />}
+        {p.leading ?? <Glyph size={22} color={color.brand} />}
         <Text style={s.islandTitle}>{p.title}</Text>
         {p.cluster ? (
           <>
@@ -485,13 +543,14 @@ export function Notices() {
 }
 
 export const s = StyleSheet.create({
-  heading: { fontFamily: font.head, fontSize: 28, lineHeight: 34, color: color.text, letterSpacing: -0.6 },
-  title: { fontFamily: font.head, fontSize: 19, lineHeight: 25, color: color.text, letterSpacing: -0.3 },
+  display: { fontFamily: font.head, fontSize: 32, lineHeight: 37, color: color.text, letterSpacing: -0.5 },
+  heading: { fontFamily: font.head, fontSize: 25, lineHeight: 30, color: color.text, letterSpacing: -0.4 },
+  title: { fontFamily: font.head, fontSize: 19, lineHeight: 24, color: color.text, letterSpacing: -0.2 },
   body: { fontFamily: font.body, fontSize: 15.5, lineHeight: 22, color: color.text },
   strong: { fontFamily: font.bodyBold },
   muted: { color: color.text2 },
   small: { fontFamily: font.body, fontSize: 13.5, lineHeight: 19, color: color.muted },
-  amount: { fontFamily: font.amount, fontSize: 34, lineHeight: 40, color: color.text, letterSpacing: -1, fontVariant: ['tabular-nums'] },
+  amount: { fontFamily: font.amount, fontSize: 34, lineHeight: 40, color: color.text, letterSpacing: -0.6, fontVariant: ['tabular-nums'] },
   mono: { fontFamily: font.mono, fontSize: 13, color: color.text2 },
   mark: { backgroundColor: color.brand, alignItems: 'center', justifyContent: 'center' },
   button: { minHeight: 50, borderRadius: radius.m, alignItems: 'center', justifyContent: 'center', paddingHorizontal: space.l },
@@ -500,7 +559,7 @@ export const s = StyleSheet.create({
   mainPressed: { backgroundColor: color.brandDeep },
   plain: { backgroundColor: 'transparent' },
   quiet: { backgroundColor: color.raised },
-  danger: { backgroundColor: 'transparent', borderWidth: 1, borderColor: '#3A1D22' },
+  danger: { backgroundColor: 'transparent', borderWidth: 1, borderColor: '#5A2A20' },
   otherPressed: { opacity: 0.75 },
   off: { opacity: 0.5 },
   buttonText: { fontFamily: font.bodyBold, fontSize: 16, letterSpacing: -0.1 },
@@ -511,8 +570,8 @@ export const s = StyleSheet.create({
   rowLabel: { width: 112 },
   rowValue: { flex: 1 },
   section: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', paddingTop: space.s },
-  sectionTitle: { fontFamily: font.bodyBold, color: color.muted },
-  sectionAction: { fontFamily: font.bodyBold, color: color.brand },
+  sectionTitle: { fontFamily: font.bodyBold, fontSize: 16, lineHeight: 22, color: color.text },
+  sectionAction: { fontFamily: font.bodyBold, fontSize: 14, color: color.brand },
   listRow: { flexDirection: 'row', alignItems: 'center', gap: space.m - 4, paddingVertical: space.m - 4, minHeight: 62 },
   listPressed: { opacity: 0.7 },
   listIcon: { width: 38, height: 38, borderRadius: radius.s, backgroundColor: color.raised, alignItems: 'center', justifyContent: 'center' },
@@ -526,12 +585,23 @@ export const s = StyleSheet.create({
   meter: { height: 4, borderRadius: 2, backgroundColor: color.line, overflow: 'hidden' },
   meterFill: { height: 4, borderRadius: 2 },
   skeleton: { backgroundColor: color.raised },
-  actionBar: { flexDirection: 'row', backgroundColor: color.surface, borderRadius: radius.l, overflow: 'hidden' },
-  actionCell: { flex: 1, flexDirection: 'row' },
-  actionSep: { width: 1, backgroundColor: color.bg },
-  action: { flex: 1, alignItems: 'center', justifyContent: 'center', paddingVertical: space.m - 4, gap: 4 },
-  actionPressed: { backgroundColor: color.raised },
-  actionText: { fontFamily: font.bodyMedium, color: color.text2, fontSize: 12.5 },
+  actionBar: { flexDirection: 'row', gap: space.s },
+  action: { flex: 1, alignItems: 'center', gap: 7 },
+  actionPressed: { opacity: 0.8 },
+  actionTile: { alignSelf: 'stretch', height: 52, borderRadius: radius.m, backgroundColor: color.surface, alignItems: 'center', justifyContent: 'center' },
+  actionText: { fontFamily: font.bodyBold, color: color.text2, fontSize: 12.5 },
+  appHeader: { flexDirection: 'row', alignItems: 'center', gap: space.s + 2, paddingHorizontal: space.l - 4, minHeight: 52 },
+  cluster: { fontFamily: font.bodyMedium, color: color.muted, fontSize: 14, marginRight: space.xs },
+  topBar: { flexDirection: 'row', alignItems: 'center', gap: space.s, paddingHorizontal: space.s + 2, minHeight: 52 },
+  topTitle: { flex: 1, textAlign: 'right', fontFamily: font.bodyMedium, fontSize: 14, color: color.muted, paddingRight: space.xs },
+  heroAmount: { fontFamily: font.amount, fontSize: 46, lineHeight: 50, color: color.text, letterSpacing: -1, fontVariant: ['tabular-nums'], flexShrink: 1 },
+  heroUnit: { fontFamily: font.amount, fontSize: 18, color: color.text2 },
+  heroLine: { marginTop: space.s + 4, fontFamily: font.body, fontSize: 15.5, lineHeight: 22, color: color.text2 },
+  timeTrack: { height: 8, borderRadius: 4, backgroundColor: color.surface, overflow: 'hidden' },
+  timeFill: { height: 8, borderRadius: 4 },
+  timeRow: { flexDirection: 'row', alignItems: 'baseline', gap: space.s, marginTop: space.s + 1 },
+  timeLeft: { fontFamily: font.bodyBold },
+  timeRight: { flex: 1, textAlign: 'right' },
   divider: { height: StyleSheet.hairlineWidth, backgroundColor: color.line },
   short: { minHeight: 44 },
   numbered: { flexDirection: 'row', gap: space.m - 4, alignItems: 'flex-start', paddingVertical: space.m - 4 },
@@ -541,7 +611,7 @@ export const s = StyleSheet.create({
   blockSelling: { backgroundColor: color.tripped },
   blockBar: { flexDirection: 'row', alignItems: 'center', gap: space.s, paddingVertical: space.xs },
   blockLabel: { marginTop: space.l, color: color.inkOnBrand, opacity: 0.7, fontFamily: font.bodyBold },
-  amountLine: { flexDirection: 'row', alignItems: 'baseline', gap: space.s, flexWrap: 'wrap' },
+  amountLine: { flexDirection: 'row', alignItems: 'baseline', gap: space.s },
   blockAmount: { fontFamily: font.amount, fontSize: 44, lineHeight: 52, color: color.inkOnBrand, letterSpacing: -1.4, fontVariant: ['tabular-nums'] },
   blockUnit: { fontFamily: font.bodyBold, fontSize: 18, color: color.inkOnBrand },
   facts: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', marginTop: space.xs },

@@ -1,6 +1,6 @@
 import '../global.css'
 
-import { Inter_400Regular, Inter_500Medium, Inter_600SemiBold, Inter_700Bold, useFonts } from '@expo-google-fonts/inter'
+import { useFonts } from 'expo-font'
 import * as Notifications from 'expo-notifications'
 import { Stack, router } from 'expo-router'
 import * as SplashScreen from 'expo-splash-screen'
@@ -15,18 +15,26 @@ import { Notices } from '@/tellslip/ui'
 void SplashScreen.preventAutoHideAsync()
 
 export default function Layout() {
-  const [loaded] = useFonts({
-    Inter_400Regular,
-    Inter_500Medium,
-    Inter_600SemiBold,
-    Inter_700Bold,
+  // The brand's faces, cut from the variable fonts at fixed widths and weights
+  // (assets/fonts, OFL): Archivo Expanded 780, Atkinson Hyperlegible Next and Mono.
+  const [fontsLoaded, fontError] = useFonts({
+    Archivo_Expanded780: require('../../assets/fonts/Archivo-Expanded780.ttf'),
+    AtkinsonNext_400: require('../../assets/fonts/AtkinsonHyperlegibleNext-400.ttf'),
+    AtkinsonNext_500: require('../../assets/fonts/AtkinsonHyperlegibleNext-500.ttf'),
+    AtkinsonNext_600: require('../../assets/fonts/AtkinsonHyperlegibleNext-600.ttf'),
+    AtkinsonNext_700: require('../../assets/fonts/AtkinsonHyperlegibleNext-700.ttf'),
+    AtkinsonMono_500: require('../../assets/fonts/AtkinsonHyperlegibleMono-500.ttf'),
   })
+  // A font that fails to load falls back to the system face rather than
+  // leaving the splash up for good.
+  const loaded = fontsLoaded || !!fontError
   useEffect(() => {
+    if (fontError) console.warn('Fonts did not load', fontError.message)
     if (loaded) void SplashScreen.hideAsync()
-  }, [loaded])
+  }, [loaded, fontError])
   useEffect(() => {
     void setUpNotifications()
-    // Light icons on the dark screens; the bags list turns them dark on its orange block.
+    // Light icons: every screen is dark.
     setStatusBarStyle('light')
   }, [])
   // A tap on a receipt opens it; "Revoke all" opens the bags list, which asks

@@ -2,7 +2,7 @@ import { type Address, getBase64Decoder } from '@solana/kit'
 import { CLASS_EARLY, CLASS_INSIDER, type Guard, STATUS_ARMED, STATUS_TRIPPED } from '@tellslip/sdk'
 import { describe, expect, it } from 'vitest'
 
-import { changeBps, daysLeft, headline, progress, blockState, ruleLines, watchedNow } from '../src/tellslip/watch'
+import { changeBps, daysLeft, guardBar, headline, homeLine, progress, ruleLines, watchedNow } from '../src/tellslip/watch'
 
 const A = 'So11111111111111111111111111111111111111112' as Address
 const w = (cls: number, baseline: bigint) => ({ account: A, class: cls, baseline })
@@ -78,24 +78,61 @@ describe('daysLeft', () => {
   })
 })
 
-describe('blockState', () => {
-  const g = (status: number, n: number, expiresAt: bigint) => ({ ...guard(status, n), expiresAt }) as unknown as Guard
-  const jan6 = BigInt(Math.floor(new Date(2027, 0, 6, 12, 0).getTime() / 1000))
-  const jan9 = BigInt(Math.floor(new Date(2027, 0, 9, 12, 0).getTime() / 1000))
-  it('says nothing is armed without guards', () => {
-    expect(blockState([])).toEqual({ label: 'Guarded', selling: false, facts: ['Nothing armed'] })
+describe('guardBar', () => {
+  const g = (status: number, expiresAt: number) => ({ ...guard(status, 2), expiresAt: BigInt(expiresAt) }) as unknown as Guard
+  const DAY = 86_400
+  const jan9 = Math.floor(new Date(2027, 0, 9, 12, 0).getTime() / 1000)
+  it('is nothing without guards', () => {
+    expect(guardBar([])).toBeNull()
   })
-  it('lists the watched wallets and the first end date, as facts', () => {
-    expect(blockState([g(STATUS_ARMED, 6, jan9)])).toEqual({ label: 'Guarded', selling: false, facts: ['6 wallets watched', 'ends 9 Jan'] })
-    expect(blockState([g(STATUS_ARMED, 2, jan9), g(STATUS_ARMED, 3, jan6)])).toEqual({
-      label: 'Guarded',
-      selling: false,
-      facts: ['2 guards', '5 wallets watched', 'ends 6 Jan'],
-    })
+  it('fills with the share of the 30 days that has passed, and says what is left', () => {
+    expect(guardBar([g(STATUS_ARMED, jan9)], jan9 - 26 * DAY - 60)).toEqual({ tone: 'armed', fill: (4 * DAY - 60) / (30 * DAY), left: 'Guarded', right: '26 days left, ends 9 Jan' })
+    expect(guardBar([g(STATUS_ARMED, jan9)], jan9 - DAY - 60)?.right).toBe('1 day left, ends 9 Jan')
+    expect(guardBar([g(STATUS_ARMED, jan9)], jan9 - 60)?.right).toBe('Less than a day left, ends 9 Jan')
   })
-  it('turns to selling when a guard tripped', () => {
-    expect(blockState([g(STATUS_ARMED, 2, jan9), g(STATUS_TRIPPED, 3, jan9)])).toEqual({ label: 'Selling', selling: true, facts: ['A guard is selling'] })
-    expect(blockState([g(STATUS_TRIPPED, 2, jan9), g(STATUS_TRIPPED, 3, jan9)])).toEqual({ label: 'Selling', selling: true, facts: ['2 guards are selling'] })
+  it('never fills past either end', () => {
+    expect(guardBar([g(STATUS_ARMED, jan9)], jan9 + DAY)?.fill).toBe(1)
+    expect(guardBar([g(STATUS_ARMED, jan9)], jan9 - 40 * DAY)?.fill).toBe(0)
+  })
+  it('counts several guards and follows the one that ends first', () => {
+    expect(guardBar([g(STATUS_ARMED, jan9), g(STATUS_ARMED, jan9 - 3 * DAY)], jan9 - 10 * DAY)).toMatchObject({ left: '2 guards', right: '7 days left, ends 6 Jan' })
+  })
+  it('is full and red while one sells, with the floor', () => {
+    expect(guardBar([g(STATUS_ARMED, jan9), g(STATUS_TRIPPED, jan9)])).toEqual({ tone: 'tripped', fill: 1, left: 'Selling', right: 'Never below 94%' })
+  })
+  it('counts from now by default', () => {
+    const now = Math.floor(Date.now() / 1000)
+    expect(guardBar([g(STATUS_ARMED, now + 3 * DAY + 60)])?.right).toMatch(/^3 days left, ends /)
+  })
+})
+
+describe('homeLine', () => {
+  const g = (status: number, n: number) => guard(status, n) as unknown as Guard
+  it('is empty without guards', () => {
+    expect(homeLine([])).toBe('')
+  })
+  it('says a sale is under way', () => {
+    expect(homeLine([g(STATUS_ARMED, 2), g(STATUS_TRIPPED, 3)])).toBe('The watched wallets are selling. Selling yours now.')
+    expect(homeLine([g(STATUS_TRIPPED, 2), g(STATUS_TRIPPED, 3)])).toBe('2 guards are selling yours now.')
+  })
+  it('counts guards and wallets when there are several', () => {
+    expect(homeLine([g(STATUS_ARMED, 2), g(STATUS_ARMED, 3)])).toBe('2 guards, 5 wallets watched.')
+  })
+  it('counts the wallets until their balances are read', () => {
+    expect(homeLine([g(STATUS_ARMED, 3)])).toBe('3 wallets watched.')
+  })
+  it('names the rule closest to setting it off', () => {
+    const ins = progress([w(CLASS_INSIDER, 10000n), w(CLASS_EARLY, 10000n), w(CLASS_EARLY, 10000n)], [9800n, 10000n, 10000n])
+    expect(homeLine([g(STATUS_ARMED, 3)], ins)).toBe('Insiders down 2% of the 25% that sets it off.')
+    const exits = progress([w(CLASS_INSIDER, 10000n), w(CLASS_EARLY, 10000n), w(CLASS_EARLY, 10000n), w(CLASS_EARLY, 10000n), w(CLASS_EARLY, 10000n)], [9900n, 500n, 10000n, 10000n, 10000n])
+    expect(homeLine([g(STATUS_ARMED, 5)], exits)).toBe('1 of the 2 early exits that set it off.')
+    const fell = progress([w(CLASS_EARLY, 10000n), w(CLASS_EARLY, 10000n), w(CLASS_EARLY, 10000n), w(CLASS_EARLY, 10000n)], [7000n, 7000n, 7000n, 7000n])
+    expect(homeLine([g(STATUS_ARMED, 4)], fell)).toBe('Early buyers down 30% of the 50% that sets it off.')
+  })
+  it('says nobody has sold when every rule is at zero', () => {
+    const p = progress([w(CLASS_INSIDER, 10000n), w(CLASS_EARLY, 10000n)], [10000n, 10000n])
+    expect(homeLine([g(STATUS_ARMED, 2)], p)).toBe('2 wallets watched. None has sold.')
+    expect(homeLine([g(STATUS_ARMED, 1)], progress([w(CLASS_INSIDER, 10000n)], [10000n]))).toBe('1 wallet watched. None has sold.')
   })
 })
 

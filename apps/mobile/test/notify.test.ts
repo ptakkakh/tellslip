@@ -57,7 +57,7 @@ describe('setUpNotifications', () => {
       importance: 4,
       lockscreenVisibility: 1,
       vibrationPattern: [0, 120, 80, 120],
-      lightColor: '#FF8A4C',
+      lightColor: '#FFB38A',
     })
     expect(n.setNotificationCategoryAsync).toHaveBeenCalledWith('armed', [
       { identifier: 'revoke', buttonTitle: 'Revoke all', options: { opensAppToForeground: true } },
@@ -98,7 +98,7 @@ describe('the guard notification', () => {
       {
         ...common,
         content: {
-          color: '#FF8A4C',
+          color: '#FFB38A',
           title: 'Guard armed',
           body: '100,000 PRAC. Sells only after the wallets you watch start dumping, and pays only you.',
           sticky: true,
@@ -108,7 +108,7 @@ describe('the guard notification', () => {
       {
         ...common,
         content: {
-          color: '#FF8A4C',
+          color: '#FFB38A',
           title: 'The wallets you watch are selling',
           body: 'Your guard sells 100,000 PRAC once the hold ends, in 12 s.',
           sticky: true,
@@ -118,14 +118,14 @@ describe('the guard notification', () => {
       {
         ...common,
         content: {
-          color: '#FF8A4C',
+          color: '#FFB38A',
           title: 'The wallets you watch are selling',
           body: 'The hold is over. Your guard sells 100,000 PRAC next.',
           sticky: true,
           categoryIdentifier: ARMED_CATEGORY,
         },
       },
-      { ...common, content: { color: '#FF8A4C', title: 'Selling', body: 'Your guard is selling 100,000 PRAC, at no less than the floor.', sticky: true } },
+      { ...common, content: { color: '#FFB38A', title: 'Selling', body: 'Your guard is selling 100,000 PRAC, at no less than the floor.', sticky: true } },
     ])
   })
 
@@ -138,7 +138,7 @@ describe('the guard notification', () => {
     expect(shown()[0]).toEqual({
       identifier: 'receipt-1000',
       content: {
-        color: '#FF8A4C',
+        color: '#FFB38A',
         title: 'You are out',
         body: '0.0936 practice SOL for 100,000 PRAC. 19 s from the trigger to the sale.',
         data: { url: '/receipt?x=1' },
