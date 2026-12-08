@@ -79,13 +79,13 @@ export type ReceiptNote = { proceeds: string; amount: string; seconds: string; u
 /** The receipt, in place of the guard's notification; a tap opens it in the app. */
 export async function notifyReceipt(r: ReceiptNote): Promise<string> {
   await Notifications.dismissNotificationAsync(GUARD_ID)
-  const time = r.seconds ? ` ${r.seconds} s from the insiders' sale to yours.` : ''
+  const time = r.seconds ? ` ${r.seconds} s from the trigger to the sale.` : ''
   return show(`receipt-${Date.now()}`, { title: 'You are out', body: `${r.proceeds} for ${r.amount}.${time}`, data: { url: r.url } })
 }
 
 /** Where a tap on a notification leads: "Revoke all", a receipt, or nowhere. */
 export function routeFor(response: Notifications.NotificationResponse): string | null {
-  if (response.actionIdentifier === REVOKE_ACTION) return '/practice?revoke=1'
+  if (response.actionIdentifier === REVOKE_ACTION) return '/?revoke=1'
   const url = response.notification.request.content.data?.url
   return typeof url === 'string' && url.startsWith('/') ? url : null
 }

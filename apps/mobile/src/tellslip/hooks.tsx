@@ -4,17 +4,22 @@
 // the Maestro flows.
 import { type Address, address } from '@solana/kit'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { TOKEN_2022_PROGRAM, TOKEN_PROGRAM } from '@tellslip/sdk'
+import { type Guard, STATUS_TRIPPED, TOKEN_2022_PROGRAM, TOKEN_PROGRAM } from '@tellslip/sdk'
 import { useMobileWallet } from '@wallet-ui/react-native-kit'
-import { useFocusEffect } from 'expo-router'
-import { useCallback, useState } from 'react'
+import { router, useFocusEffect } from 'expo-router'
+import { useCallback, useEffect, useRef, useState } from 'react'
+import { AppState } from 'react-native'
 
 import { guardsOf, revokeAll } from './guards'
 import { friendly, showNotice } from './notice'
-import { haptic } from './notify'
-import { ownerOf, sessionKey } from './practice'
+import { units } from './format'
+import { nameOf } from './market'
+import { haptic, notifyReceipt, notifySelling } from './notify'
+import { ownerOf, sessionKey } from './owner'
 import { type Cluster, rpcFor } from './rpc'
 import type { SignTransactions } from './send'
+import { saveReceipt } from './storage'
+import { newSales } from './watcher'
 
 /** The beta runs on devnet for now; every call names it. */
 export const CLUSTER: Cluster = 'devnet'
@@ -39,7 +44,7 @@ async function bagsOf(owner: Address): Promise<Bag[]> {
 
 /**
  * Whose tokens the app shows: the connected wallet, or without one the
- * practice key kept on this phone, so a practice guard shows up either way.
+ * key kept on this phone, so a guard it signed shows up either way.
  */
 export function useOwner() {
   const wallet = useMobileWallet()
@@ -58,7 +63,51 @@ export function useBags(owner?: Address) {
   return useQuery({ queryKey: ['bags', owner], queryFn: () => bagsOf(owner!), enabled: !!owner })
 }
 
-/** Back on a screen after the practice or the wallet, balances and guards have changed. */
+/**
+ * Watches the owner's guards for a sale: "Selling" while a guard sells, then
+ * the receipt, read from the program's Sold event, as a notification and on
+ * screen. Back in the app after a while, the guards are read again at once.
+ */
+export function useSaleWatcher(owner?: Address, guards?: { address: Address; guard: Guard }[]) {
+  const qc = useQueryClient()
+  const selling = useRef(new Set<string>())
+  useEffect(() => {
+    if (!owner || !guards) return
+    for (const g of guards) {
+      if (g.guard.status !== STATUS_TRIPPED || selling.current.has(g.address)) continue
+      selling.current.add(g.address)
+      void notifySelling(`${units(g.guard.amount, 6, 0)} ${nameOf(g.guard.mint) ?? 'tokens'}`)
+    }
+    void newSales(rpcFor(CLUSTER), owner, guards)
+      .then(async (sales) => {
+        for (const r of sales) {
+          saveReceipt(r)
+          const params = { ...r, at: String(r.at), symbol: r.symbol ?? '' }
+          void haptic.receipt()
+          void notifyReceipt({
+            proceeds: `${units(BigInt(r.proceeds), 9, 4)} practice SOL`,
+            amount: `${units(BigInt(r.amount), 6, 0)} ${r.symbol ?? 'tokens'}`,
+            seconds: r.seconds,
+            url: `/receipt?${new URLSearchParams(params).toString()}`,
+          })
+        }
+        if (sales.length) {
+          await qc.invalidateQueries({ queryKey: ['bags'] })
+          const r = sales[0]
+          router.push({ pathname: '/receipt', params: { ...r, at: String(r.at), symbol: r.symbol ?? '' } })
+        }
+      })
+      .catch(() => {})
+  }, [owner, guards, qc])
+  useEffect(() => {
+    const sub = AppState.addEventListener('change', (state) => {
+      if (state === 'active') void qc.invalidateQueries({ queryKey: ['guards'] })
+    })
+    return () => sub.remove()
+  }, [qc])
+}
+
+/** Back on a screen after the market or the wallet, balances and guards have changed. */
 export function useRefreshOnFocus() {
   const qc = useQueryClient()
   useFocusEffect(

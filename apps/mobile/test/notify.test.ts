@@ -140,7 +140,7 @@ describe('the guard notification', () => {
       content: {
         color: '#FF8A4C',
         title: 'You are out',
-        body: "0.0936 practice SOL for 100,000 PRAC. 19 s from the insiders' sale to yours.",
+        body: '0.0936 practice SOL for 100,000 PRAC. 19 s from the trigger to the sale.',
         data: { url: '/receipt?x=1' },
       },
       trigger: { channelId: 'guards' },
@@ -156,7 +156,7 @@ describe('routeFor', () => {
 
   it('opens "Revoke all" for the action, a receipt for a tap, and nothing else', () => {
     expect(REVOKE_ACTION).toBe('revoke')
-    expect(routeFor(response('revoke', { url: '/receipt' }))).toBe('/practice?revoke=1')
+    expect(routeFor(response('revoke', { url: '/receipt' }))).toBe('/?revoke=1')
     expect(routeFor(response('expo.modules.notifications.actions.DEFAULT', { url: '/receipt?a=1' }))).toBe('/receipt?a=1')
     expect(routeFor(response('expo.modules.notifications.actions.DEFAULT', { url: 'https://example.com' }))).toBeNull()
     expect(routeFor(response('expo.modules.notifications.actions.DEFAULT', { url: 7 }))).toBeNull()

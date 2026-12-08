@@ -53,7 +53,7 @@ function useCountUp(target: number, ms = 800): number {
 }
 
 export default function Receipt() {
-  const p = useLocalSearchParams<{ amount: string; proceeds: string; ifHeld: string; sale: string; seconds: string; cluster: string; at?: string }>()
+  const p = useLocalSearchParams<{ amount: string; proceeds: string; ifHeld: string; sale: string; seconds: string; cluster: string; at?: string; symbol?: string }>()
   const devnet = p.cluster === 'devnet'
   const unit = devnet ? 'practice SOL' : 'SOL'
   const quote = (v?: string) => units(BigInt(v || '0'), 9, 4)
@@ -78,19 +78,19 @@ export default function Receipt() {
               <Strong style={st.out}>You are out</Strong>
             </View>
             <Body style={st.amount}>{shown === target ? quote(p.proceeds) : shown.toFixed(4)}</Body>
-            <Small style={st.sub}>{`${unit} for ${units(BigInt(p.amount || '0'), 6, 0)} PRAC`}</Small>
+            <Small style={st.sub}>{`${unit} for ${units(BigInt(p.amount || '0'), 6, 0)} ${p.symbol || 'PRAC'}`}</Small>
             <View style={st.cut} />
             <Line label="If you had held" value={quote(p.ifHeld)} />
             <Line label="Kept" value={<Body style={[st.lineValue, { color: kept > 0n ? color.safe : color.text, fontFamily: font.bodyBold }]}>{quote(kept.toString())}</Body>} />
-            {p.seconds ? <Line label="After the insiders" value={`${p.seconds} s`} /> : null}
+            {p.seconds ? <Line label="From the trigger" value={`${p.seconds} s`} /> : null}
             {p.sale ? <Line label="Sale" value={<Mono selectable>{short(p.sale)}</Mono>} /> : null}
             <View style={st.cut} />
-            <Small style={st.foot}>{devnet ? 'Sold by the Tellslip program, practice on devnet' : 'Sold by the Tellslip program'}</Small>
+            <Small style={st.foot}>{devnet ? 'Sold by the Tellslip program, on devnet' : 'Sold by the Tellslip program'}</Small>
           </View>
           <Teeth down />
         </View>
         <Muted>{'Your rule, carried out by a Solana program. "If you had held" is what the same amount would sell for in the pool now.'}</Muted>
-        {devnet ? <ClusterBadge label="Practice coins have no value." /> : null}
+        {devnet ? <ClusterBadge label="Devnet coins have no value." /> : null}
         {p.sale ? (
           <Button label="View the sale on Solana Explorer" kind="plain" icon="open-in-new" onPress={() => void Linking.openURL(explorerTx(p.sale, devnet ? 'devnet' : 'mainnet'))} />
         ) : null}

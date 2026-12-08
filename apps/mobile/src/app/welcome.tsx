@@ -27,10 +27,10 @@ export default function Welcome() {
       return () => setStatusBarStyle('light')
     }, []),
   )
-  const go = (to: '/' | '/practice') => {
+  const go = (to: '/' | '/market') => {
     setWelcomed()
     router.replace('/')
-    if (to === '/practice') router.push('/practice')
+    if (to === '/market') router.push('/market')
   }
   return (
     <SafeAreaView style={st.screen} edges={['top']}>
@@ -49,7 +49,7 @@ export default function Welcome() {
           <Numbered items={STEPS} />
           <Body style={st.trust}>{TRUST}</Body>
           <View style={st.foot}>
-            <Button label="Try a practice guard" onPress={() => go('/practice')} />
+            <Button label="Try it on devnet" onPress={() => go('/market')} />
             <Button
               label="Connect wallet"
               kind="quiet"

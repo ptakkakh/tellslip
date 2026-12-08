@@ -11,7 +11,7 @@ import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
 
 import { explorerAddress, pctChange, short, units } from '@/tellslip/format'
 import { CLUSTER, useGuards, useOwner, useRevoke } from '@/tellslip/hooks'
-import { practiceMints } from '@/tellslip/practice'
+import { nameOf } from '@/tellslip/market'
 import { rpcFor } from '@/tellslip/rpc'
 import { color, space } from '@/tellslip/theme'
 import { daysLeft, progress, ruleLines, watchedNow } from '@/tellslip/watch'
@@ -59,7 +59,7 @@ export default function GuardScreen() {
     )
   }
 
-  const symbol = practiceMints().includes(g.mint) ? 'PRAC' : short(g.mint)
+  const symbol = nameOf(g.mint) ?? short(g.mint)
   const p = progress(g.watched, now.data ?? g.watched.map((w) => w.baseline))
   const selling = g.status === STATUS_TRIPPED
   const days = daysLeft(g.expiresAt)

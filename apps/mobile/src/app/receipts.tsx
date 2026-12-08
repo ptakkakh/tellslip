@@ -25,7 +25,7 @@ export default function Receipts() {
                 icon="receipt-long"
                 tint={color.safe}
                 title={`${units(BigInt(r.proceeds), 9, 4)} ${r.cluster === 'devnet' ? 'practice SOL' : 'SOL'}`}
-                detail={`For ${units(BigInt(r.amount), 6, 0)} PRAC, ${when(r.at)}`}
+                detail={`For ${units(BigInt(r.amount), 6, 0)} ${r.symbol ?? 'PRAC'}, ${when(r.at)}`}
                 onPress={() => router.push({ pathname: '/receipt', params: { ...r, at: String(r.at) } })}
               />
             </Enter>

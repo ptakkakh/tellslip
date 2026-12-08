@@ -38,7 +38,7 @@ export default function Settings() {
             <ListRow icon="account-balance-wallet" title="Connect wallet" detail="Phantom, Solflare or Seed Vault" onPress={() => void wallet.connect().catch(() => {})} />
           )}
           <Divider />
-          <ListRow icon="key" title="Practice key on this phone" detail={practiceKey ? `${short(practiceKey)}, signs practice guards when no wallet is connected` : 'Made on first practice'} />
+          <ListRow icon="key" title="Key on this phone" detail={practiceKey ? `${short(practiceKey)}, signs on devnet when no wallet is connected` : 'Made when first needed'} />
         </View>
 
         <View>

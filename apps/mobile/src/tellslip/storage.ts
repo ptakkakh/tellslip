@@ -26,6 +26,8 @@ export type SavedReceipt = {
   sale: string
   seconds: string
   cluster: string
+  /** The coin's symbol, when the app knows it. */
+  symbol?: string
 }
 
 /** The receipts this phone has shown, newest first, the last 50. */
