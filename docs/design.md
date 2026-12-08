@@ -9,13 +9,19 @@ state first, one decision per screen, nothing decorative.
 - Native Android: the native stack navigator, system switches and bottom
   sheets, Material 3 as the skeleton with our own tokens on top. Nothing that
   looks like a web page in a phone frame.
-- One main screen. At the top an orange block holds the mark and the
-  wordmark, the one number that matters (what is guarded now) and a line of
+- One main screen. At the top an orange block holds the island, the one
+  number that matters (what is guarded now) and a line of
   plain facts under it: wallets watched, when the first guard ends. The block
   turns red while a guard sells. A dark sheet slides over the block with the
   joined action bar (practice, wallet, receipts, "Revoke all"), the tokens and
   the receipts. No tab bar, no floating action button, no greeting, no
   portfolio value.
+- The island is the bar on the orange block: a dark capsule centred at the
+  top, the way a phone's camera cut-out holds live state. It holds the orange
+  mark (or a back arrow on a guard), the name, the cluster in orange after a
+  hairline while it is not mainnet, and at most one action (settings) at its
+  right end. It springs in once when the screen opens. Nothing else on the
+  block is outlined or boxed.
 - The welcome and each guard open on the same orange block: the welcome with
   the promise in big ink type, a guard with its amount and facts (red while it
   sells). Other screens are dark with a back button and a title.
@@ -81,7 +87,8 @@ Tokens are named after state, never `primary` or `accent`.
 - A decision screen has one number or state, one sentence of why, one button.
 - A subtitle only when it says something the heading does not.
 - No one-sided coloured border on a panel, no icon in a circle above a heading,
-  no grid of identical cards, no pill above a title, no pill-shaped buttons,
+  no grid of identical cards, no pill above a title, no pill-shaped buttons
+  (the island is the one capsule, and it is a bar, not a button),
   no pulsing dots: a state is a word in its colour.
 - Buttons are rectangles with a 10 dp corner. One main (orange) button per
   screen. "Revoke all" and "Revoke this guard" are red words in the content,

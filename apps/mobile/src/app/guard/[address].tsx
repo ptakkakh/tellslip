@@ -13,9 +13,9 @@ import { explorerAddress, pctChange, short, units } from '@/tellslip/format'
 import { CLUSTER, useGuards, useOwner, useRevoke } from '@/tellslip/hooks'
 import { practiceMints } from '@/tellslip/practice'
 import { rpcFor } from '@/tellslip/rpc'
-import { color, font, space } from '@/tellslip/theme'
+import { color, space } from '@/tellslip/theme'
 import { daysLeft, progress, ruleLines, watchedNow } from '@/tellslip/watch'
-import { Block, Body, Button, ClusterBadge, Divider, IconButton, Meter, Mono, Muted, Row, Section, Sheet, Small, Strong, Title } from '@/tellslip/ui'
+import { Block, Body, Button, Divider, Island, IconButton, Meter, Mono, Muted, Row, Section, Sheet, Small, Title } from '@/tellslip/ui'
 
 export default function GuardScreen() {
   const { address: a } = useLocalSearchParams<{ address: string }>()
@@ -73,11 +73,7 @@ export default function GuardScreen() {
         <Block
           selling={selling}
           bar={
-            <>
-              <IconButton name="arrow-back" label="Back" tint={color.inkOnBrand} onPress={back} />
-              <Strong style={st.barTitle}>Guard</Strong>
-              <ClusterBadge label="Devnet" ink={color.inkOnBrand} />
-            </>
+            <Island title={`Guard on ${symbol}`} cluster="Devnet" leading={<IconButton name="arrow-back" label="Back" onPress={back} />} />
           }
           label={selling ? 'Selling now' : 'Armed'}
           amount={units(g.amount, 6, 0)}
@@ -153,5 +149,4 @@ const st = StyleSheet.create({
   rule: { flexShrink: 1, textAlign: 'right' },
   between: { flexDirection: 'row', justifyContent: 'space-between', gap: space.m },
   wallet: { flexDirection: 'row', alignItems: 'center', gap: space.m, paddingVertical: space.s + 2 },
-  barTitle: { flex: 1, fontFamily: font.head, fontSize: 18, color: color.inkOnBrand },
 })

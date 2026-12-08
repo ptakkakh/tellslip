@@ -5,6 +5,7 @@ import Animated, {
   FadeInDown,
   FadeInUp,
   FadeOutUp,
+  ZoomIn,
   useAnimatedStyle,
   useReducedMotion,
   useSharedValue,
@@ -131,8 +132,8 @@ export function Button(p: {
 }
 
 /** A square icon button for a bar: settings, back. `outlined` draws its edge in the ink colour. */
-export const IconButton = ({ name, label, onPress, tint = color.text, outlined = false }: { name: IconName; label: string; onPress: () => void; tint?: string; outlined?: boolean }) => (
-  <Press label={label} hitSlop={8} onPress={onPress} style={[s.iconButton, outlined && { borderWidth: 1.5, borderColor: tint }]} pressedStyle={s.otherPressed}>
+export const IconButton = ({ name, label, onPress, tint = color.text }: { name: IconName; label: string; onPress: () => void; tint?: string }) => (
+  <Press label={label} hitSlop={8} onPress={onPress} style={s.iconButton} pressedStyle={s.otherPressed}>
     <Icon name={name} size={22} tint={tint} />
   </Press>
 )
@@ -380,13 +381,29 @@ export const Sheet = ({ children, bottom = 0 }: { children: ReactNode; bottom?: 
   <View style={[s.sheet, { paddingBottom: space.l + bottom }]}>{children}</View>
 )
 
-/** The mark and the wordmark, in ink, for the bar on the block. */
-export const Wordmark = () => (
-  <View style={s.wordmark}>
-    <Mark bare size={26} />
-    <Text style={s.wordText}>Tellslip</Text>
-  </View>
-)
+/**
+ * The bar on the orange block: a dark island at the top, the way a phone's
+ * camera cut-out holds live state. The mark (or a back arrow), the name, the
+ * cluster while it is not mainnet, and one action at the right end.
+ */
+export function Island(p: { title: string; cluster?: string; leading?: ReactNode; trailing?: ReactNode }) {
+  const reduce = useReducedMotion()
+  return (
+    <View style={s.islandRow}>
+      <Animated.View entering={reduce ? undefined : ZoomIn.springify().damping(18)} style={[s.island, !p.leading && s.islandMarkStart, !p.trailing && s.islandEnd]}>
+        {p.leading ?? <MarkGlyph size={22} ink={color.brand} />}
+        <Text style={s.islandTitle}>{p.title}</Text>
+        {p.cluster ? (
+          <>
+            <View style={s.islandRule} />
+            <Text style={s.islandCluster}>{p.cluster}</Text>
+          </>
+        ) : null}
+        {p.trailing}
+      </Animated.View>
+    </View>
+  )
+}
 
 /** Notices drop in at the top, clear of the buttons, and leave by themselves; a tap closes one. */
 export function Notices() {
@@ -486,8 +503,22 @@ export const s = StyleSheet.create({
   blockText: { marginTop: space.xl, gap: space.s },
   blockTitle: { fontFamily: font.head, fontSize: 32, lineHeight: 38, letterSpacing: -0.9, color: color.inkOnBrand },
   blockLead: { fontFamily: font.bodyMedium, fontSize: 16, lineHeight: 23, color: color.inkOnBrand, opacity: 0.78 },
-  wordmark: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: space.s },
-  wordText: { fontFamily: font.head, fontSize: 18, color: color.inkOnBrand, letterSpacing: -0.3 },
+  islandRow: { flex: 1, alignItems: 'center' },
+  island: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: space.s + 2,
+    minHeight: 48,
+    borderRadius: 24,
+    backgroundColor: color.bg,
+    paddingLeft: space.xs,
+    paddingRight: space.xs,
+  },
+  islandMarkStart: { paddingLeft: space.m },
+  islandEnd: { paddingRight: space.m + 2 },
+  islandTitle: { fontFamily: font.head, fontSize: 16, color: color.text, letterSpacing: -0.3 },
+  islandRule: { width: 1, height: 14, backgroundColor: color.line },
+  islandCluster: { fontFamily: font.bodyBold, fontSize: 13, color: color.brand },
   notices: { position: 'absolute', left: space.m, right: space.m, gap: space.s },
   notice: {
     flexDirection: 'row',

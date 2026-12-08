@@ -10,7 +10,7 @@ import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
 import { TRUST } from '@/tellslip/format'
 import { setWelcomed } from '@/tellslip/storage'
 import { color, font, space } from '@/tellslip/theme'
-import { Block, BlockText, Body, Button, ClusterBadge, Muted, Numbered, Sheet, Wordmark } from '@/tellslip/ui'
+import { Block, BlockText, Body, Button, Island, Muted, Numbered, Sheet } from '@/tellslip/ui'
 
 const STEPS = [
   { title: 'Arm a guard', text: 'Choose how much of a token to protect. Your wallet approves only that amount.' },
@@ -37,10 +37,7 @@ export default function Welcome() {
       <ScrollView style={st.scroll} contentContainerStyle={{ flexGrow: 1 }}>
         <Block
           bar={
-            <>
-              <Wordmark />
-              <ClusterBadge label="Devnet" ink={color.inkOnBrand} />
-            </>
+            <Island title="Tellslip" cluster="Devnet" />
           }
         >
           <BlockText

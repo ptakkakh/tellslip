@@ -20,9 +20,9 @@ import {
   Block,
   Button,
   Card,
-  ClusterBadge,
   Enter,
   IconButton,
+  Island,
   ListRow,
   Press,
   Section,
@@ -31,7 +31,6 @@ import {
   Small,
   Strong,
   TokenIcon,
-  Wordmark,
 } from '@/tellslip/ui'
 
 const symbolOf = (mint: Address) => (practiceMints().includes(mint) ? 'PRAC' : practiceQuotes().includes(mint) ? 'practice SOL' : short(mint))
@@ -83,11 +82,7 @@ export default function Bags() {
         <Block
           selling={state.selling}
           bar={
-            <>
-              <Wordmark />
-              <ClusterBadge label="Devnet" ink={color.inkOnBrand} />
-              <IconButton name="settings" label="Settings" tint={color.inkOnBrand} outlined onPress={() => router.push('/settings')} />
-            </>
+            <Island title="Tellslip" cluster="Devnet" trailing={<IconButton name="settings" label="Settings" onPress={() => router.push('/settings')} />} />
           }
           label={state.label}
           amount={head.amount}

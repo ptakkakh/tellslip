@@ -22,7 +22,8 @@ Nothing released yet. The first beta, 0.1.0, is planned for 11 December 2026.
 - A new look: a near-black screen with one orange accent and Inter
   throughout. The main screen opens with what is guarded now, the wallets
   watched and when the guard ends, then your tokens with their icons on a dark
-  sheet; "Revoke all" sits in the action bar. The welcome and each guard open
+  sheet; "Revoke all" sits in the action bar. A dark island at the top holds
+  the mark, the name, Devnet and settings. The welcome and each guard open
   on the same orange block, and steps are numbered 01, 02, 03. The receipt is
   a printed slip whose amount counts up. Buttons give under your finger, lists
   come in row by row and loading rows show their shape.
