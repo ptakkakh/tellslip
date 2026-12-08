@@ -382,8 +382,8 @@ export const Sheet = ({ children, bottom = 0 }: { children: ReactNode; bottom?: 
 )
 
 /**
- * The bar on the orange block: a dark island at the top, the way a phone's
- * camera cut-out holds live state. The mark (or a back arrow), the name, the
+ * The bar on the orange block: a dark island across the top, the way a
+ * phone's camera cut-out holds live state. The mark (or a back arrow), the name, the
  * cluster while it is not mainnet, and one action at the right end.
  */
 export function Island(p: { title: string; cluster?: string; leading?: ReactNode; trailing?: ReactNode }) {
@@ -503,20 +503,20 @@ export const s = StyleSheet.create({
   blockText: { marginTop: space.xl, gap: space.s },
   blockTitle: { fontFamily: font.head, fontSize: 32, lineHeight: 38, letterSpacing: -0.9, color: color.inkOnBrand },
   blockLead: { fontFamily: font.bodyMedium, fontSize: 16, lineHeight: 23, color: color.inkOnBrand, opacity: 0.78 },
-  islandRow: { flex: 1, alignItems: 'center' },
+  islandRow: { flex: 1 },
   island: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: space.s + 2,
-    minHeight: 48,
-    borderRadius: 24,
+    minHeight: 52,
+    borderRadius: 26,
     backgroundColor: color.bg,
     paddingLeft: space.xs,
     paddingRight: space.xs,
   },
   islandMarkStart: { paddingLeft: space.m },
   islandEnd: { paddingRight: space.m + 2 },
-  islandTitle: { fontFamily: font.head, fontSize: 16, color: color.text, letterSpacing: -0.3 },
+  islandTitle: { flex: 1, fontFamily: font.head, fontSize: 17, color: color.text, letterSpacing: -0.3 },
   islandRule: { width: 1, height: 14, backgroundColor: color.line },
   islandCluster: { fontFamily: font.bodyBold, fontSize: 13, color: color.brand },
   notices: { position: 'absolute', left: space.m, right: space.m, gap: space.s },
