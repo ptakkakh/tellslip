@@ -62,7 +62,7 @@ export default function Welcome() {
               }
             />
             <Button label="Look around first" kind="plain" onPress={() => go('/')} />
-            <Muted style={st.note}>Devnet beta. Practice needs no wallet and no money.</Muted>
+            <Muted style={st.note}>Devnet beta. Trying it needs no wallet and no money.</Muted>
           </View>
         </Sheet>
       </ScrollView>

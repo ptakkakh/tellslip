@@ -13,7 +13,7 @@ state first, one decision per screen, nothing decorative.
   number that matters (what is guarded now) and a line of
   plain facts under it: wallets watched, when the first guard ends. The block
   turns red while a guard sells. A dark sheet slides over the block with the
-  joined action bar (practice, wallet, receipts, "Revoke all"), the tokens and
+  joined action bar (market, wallet, receipts, "Revoke all"), the tokens and
   the receipts. No tab bar, no floating action button, no greeting, no
   portfolio value.
 - The island is the bar on the orange block: a dark capsule across the top,
@@ -31,12 +31,12 @@ state first, one decision per screen, nothing decorative.
   clear of the buttons, and leave by themselves: an icon in the state's colour,
   a short title, one sentence the reader can act on. Never the system alert
   box, a stack trace or "something went wrong".
-- Tokens show their own icon: the logo when there is one, the practice coin's
-  target and SOL's mark for practice, else a disc coloured by the mint. Never
+- Tokens show their own icon: the logo when there is one, SOL's mark for
+  practice SOL, else a disc coloured by the mint. Never
   letters on a grey tile. A row names the token and its symbol; the mint stays
   on the guard screen, except to tell apart two coins of one name.
 - The sheet's order: the action bar, then the tokens (with "Connect wallet" in
-  their heading while none is connected), the practice hint while nothing is
+  their heading while none is connected), the devnet market hint while nothing is
   armed, the receipts, and "How Tellslip works" under About. Icons and text in
   every list sit in the same two columns.
 - Icons: Material Symbols, one style, only where they mean an action or a state.
@@ -79,7 +79,7 @@ Tokens are named after state, never `primary` or `accent`.
 - One face. A second, monospaced face for addresses read as a terminal; a
   shortened address in Inter reads as a wallet does.
 - Sentence case. No tracked-out capitals above headings. Real steps (arm,
-  watch, out; the practice) are numbered `01`, `02`, `03` in orange beside
+  watch, out; arming a guard) are numbered `01`, `02`, `03` in orange beside
   each step, with a hairline between them; no filled number squares.
 - Large amounts tighten to about `-0.03em`; body text untracked.
 - No slashed zeros in amounts: they read as a terminal, not a wallet.
@@ -112,11 +112,12 @@ Tokens are named after state, never `primary` or `accent`.
 
 | Screen | What it holds |
 |---|---|
-| Welcome | Shown once: the promise on the orange block, the three real steps (arm, watch, out) on the sheet, the trust sentence, "Try a practice guard", "Connect wallet" |
-| Your bags | The one main screen: the orange block with what is guarded and its facts, the action bar (practice, wallet, receipts, "Revoke all"), the tokens with their state, the last receipts |
+| Welcome | Shown once: the promise on the orange block, the three real steps (arm, watch, out) on the sheet, the trust sentence, "Try it on devnet", "Connect wallet" |
+| Your bags | The one main screen: the orange block with what is guarded and its facts, the action bar (market, wallet, receipts, "Revoke all"), the tokens with their state (a tap on one not guarded opens its sheet), the last receipts |
 | Guard | One armed guard: the amount and its facts on the block, each rule of the trigger with a meter, the watched wallets, the limits, "Revoke this guard" |
-| Practice | Four real steps with a progress bar: coin, sheet, consent, the dump and the sale; "Revoke all" while a guard is armed |
-| Receipt | A printed slip: "You are out", what it paid, what holding would give now, the time measured on chain |
+| Market | Devnet only: test funds from the faucet, then each coin with its price, its pool and "Buy with 1" or "Buy with 2"; one plain line saying Tellslip runs these coins' insiders |
+| Arm | Three steps with a progress bar: who we would watch (read from the pool's history, each wallet with where it came from), what the wallet will show, the notification primer. A token the program would refuse says why |
+| Receipt | A printed slip: "You are out", what it paid, what holding would give now, the time from the trigger to the sale, counted in slots |
 | Receipts | Every receipt this phone has shown, newest first |
 | Settings, How it works | The wallet, the cluster, notifications, the program; the rules in plain words |
 

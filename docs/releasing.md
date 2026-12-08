@@ -36,7 +36,8 @@ the APK. Each step names what it needs from the owner.
 
 - Worker: `npx wrangler deploy` from `services/worker` ([README](../services/worker/README.md)).
 - Keeper: `fly deploy` with `services/keeper/fly.toml`, the devnet app with
-  `PRACTICE_*` and `CANARY_EVERY_MS` set.
+  `PRACTICE_*`, `MARKET_COINS` (from `cli.mjs market`, one per coin) and
+  `CANARY_EVERY_MS` set.
 
 ## The APK
 

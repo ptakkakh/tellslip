@@ -1,5 +1,5 @@
-# Arm a practice guard, open it from the bags list, then revoke it there: the
-# list says nothing is armed and the session key holds no guard.
+# Buy a coin on the devnet market, arm a guard on it, open the guard from the
+# bags list, then revoke it there: the list says nothing is armed.
 appId: app.tellslip
 name: revoke
 ---
@@ -12,15 +12,25 @@ name: revoke
 - extendedWaitUntil:
     visible: Nothing armed
     timeout: 30000
-- tapOn: Start practice
-- tapOn: Get a practice coin
+- tapOn: Open the market
+- tapOn: Get test funds
 - extendedWaitUntil:
-    visible: Who we would watch
+    visible: Test funds sent
+    timeout: 90000
+- tapOn:
+    text: Buy with 1
+    index: 0
+- extendedWaitUntil:
+    visible: Not guarded
+    timeout: 60000
+- tapOn: "Guard [A-Z]+"
+- extendedWaitUntil:
+    visible: Created the coin
     timeout: 60000
 - tapOn: Next
 - tapOn: Arm
 - extendedWaitUntil:
-    visible: "Not now|Make the insiders sell"
+    visible: "Not now|What sets it off"
     timeout: 60000
 - runFlow:
     when:
@@ -28,22 +38,22 @@ name: revoke
     commands:
       - tapOn: Not now
 - extendedWaitUntil:
-    visible: Make the insiders sell
-    timeout: 30000
-- tapOn: Close
-- extendedWaitUntil:
-    visible: ".* wallets watched"
-    timeout: 30000
-- tapOn: Guard on PRAC
-- extendedWaitUntil:
     visible: What sets it off
     timeout: 30000
 - assertVisible: "Down 0% of the 25% that sets it off"
 - takeScreenshot: guard
+- tapOn: Back
+- extendedWaitUntil:
+    visible: ".* wallets watched"
+    timeout: 30000
+- tapOn: "Guard on [A-Z]+"
+- extendedWaitUntil:
+    visible: What sets it off
+    timeout: 30000
 - scrollUntilVisible:
     element: Revoke this guard
 - tapOn: Revoke this guard
 - extendedWaitUntil:
     visible: Nothing armed
     timeout: 60000
-- assertNotVisible: Guards
+- assertVisible: Not guarded

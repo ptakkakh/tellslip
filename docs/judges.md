@@ -8,13 +8,17 @@ do. Everything below runs on Solana devnet; mainnet comes after the beta.
 1. Install the APK from [GitHub Releases](https://github.com/ptakkakh/tellslip/releases)
    on any Android phone or emulator (API 34 or later). No wallet is needed; a
    wallet set to devnet is optional and then signs the guard itself.
-2. On the welcome screen tap "Try a practice guard", then "Get a practice coin",
-   "Next", "Arm".
-3. Tap "Make the insiders sell". The practice coin's insiders sell, the program
-   waits out its hold (10 slots on devnet, a few seconds), and the keeper sells
-   your armed amount. The receipt shows what you got, what holding would have
-   given, and the seconds between their sale and yours, from block times. Lock
-   the phone right after the tap to see it arrive on the lock screen.
+2. On the welcome screen tap "Try it on devnet", then "Get test funds" and
+   "Buy with 1" on any coin: a plain swap in a Raydium CPMM pool on devnet.
+3. Back on your tokens, tap the coin. The sheet lists who it would watch, read
+   from the pool's own history on chain. Tap "Next", "Arm".
+4. Wait, without touching anything. The coin's insiders are wallets our keeper
+   runs, since nobody else trades on devnet; one to five minutes after the arm
+   they start selling on their own. The program waits out its hold (10 slots on
+   devnet, a few seconds) and the keeper sells your armed amount. The receipt
+   opens by itself: what you got, what holding would give now, and the seconds
+   from the trigger to the sale. Lock the phone after arming to see it arrive
+   on the lock screen.
 
 The [beta guide](beta.md) has the same steps with more detail.
 

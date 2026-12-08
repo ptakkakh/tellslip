@@ -29,8 +29,8 @@ export default function Layout() {
     // Light icons on the dark screens; the bags list turns them dark on its orange block.
     setStatusBarStyle('light')
   }, [])
-  // A tap on a receipt opens it; "Revoke all" opens the practice screen, which
-  // asks the wallet to sign the revoke.
+  // A tap on a receipt opens it; "Revoke all" opens the bags list, which asks
+  // the wallet to sign the revoke.
   const response = Notifications.useLastNotificationResponse()
   useEffect(() => {
     const to = response && routeFor(response)

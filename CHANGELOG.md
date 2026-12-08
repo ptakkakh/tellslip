@@ -6,18 +6,25 @@ What changed in each version, newest first, in words for testers.
 
 Nothing released yet. The first beta, 0.1.0, is planned for 11 December 2026.
 
+- The real flow on devnet, in place of the practice coin and its dump
+  button. "Get test funds" on the devnet market, then buy a coin in a real
+  Raydium pool. Tap any token you hold to guard it: who to watch comes from
+  the pool's own history on chain (the creator, who got coins before trading
+  opened, large early buyers), and a token the program would refuse says why.
+  The market coins' insiders are wallets our keeper runs; a few minutes after
+  you arm, they sell on their own, and the receipt opens by itself or arrives
+  as a notification.
 - A welcome on the first start: what a guard does in three steps, the trust
-  sentence, and a way straight into practice or to connect a wallet.
+  sentence, and a way straight onto the devnet market or to connect a wallet.
 - The bags list shows a line for what is armed, each guard with its days left,
   practice SOL paid out by a guard, and the receipts you have had.
 - A screen for each guard: every watched wallet with its balance against the
   baseline, and how close each rule of the trigger is, read from chain every few
   seconds. "Revoke this guard" closes just that one.
-- Settings: the wallet and the practice key on this phone, the cluster,
+- Settings: the wallet and the key on this phone, the cluster,
   notifications, the program on Solana Explorer, and how Tellslip works.
-- The practice has a progress bar, the watched wallets on its sheet, a preview
-  of the receipt before it asks about notifications, and says what happens when
-  you make the insiders sell.
+- Arming has a progress bar, the watched wallets on its sheet and a preview
+  of the receipt before it asks about notifications.
 - The receipt links to the sale on Solana Explorer.
 - A new look: a near-black screen with one orange accent and Inter
   throughout. The main screen opens with what is guarded now, the wallets

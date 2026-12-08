@@ -20,9 +20,12 @@ approval in your wallet. When those wallets start selling, the program sells
 the amount you armed, at no less than 94% of the fair price, and pays only
 your own account.
 
-The beta runs on Solana devnet with practice coins and no real money. A wallet
-set to devnet is optional: connected, it holds the practice coin and signs the
-guard; without one, the app signs with a devnet key of its own.
+The beta runs on Solana devnet with test funds and no real money. You buy a
+coin in a real devnet pool and arm a guard on it; its insiders, wallets the
+keeper runs, start selling on their own a few minutes later, and the guard gets
+you out. A wallet set to devnet is optional: connected, it holds the coin and
+signs the buy and the guard; without one, the app signs with a devnet key of
+its own.
 
 <p align="center"><img src="docs/images/demo.webp" width="300" alt="Practice on devnet: arm a guard, make the insiders sell, the guard sells and shows the receipt"></p>
 

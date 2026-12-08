@@ -1,7 +1,7 @@
 # Builds a release APK (signed with a throwaway key made in the job), installs
 # it and Fake Wallet on clean x86_64 emulators and runs the Maestro flows in
-# apps/mobile/.maestro against the devnet Worker and keeper: practice with the
-# app's own key, with a wallet, and "Revoke all". docs/qa.md.
+# apps/mobile/.maestro against the devnet Worker and keeper: the market with
+# the app's own key, with a wallet, and "Revoke all". docs/qa.md.
 name: Nightly e2e
 
 on:

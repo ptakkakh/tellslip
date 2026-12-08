@@ -1,15 +1,15 @@
 # Beta
 
 What testers do, what they need and how to tell us what happened. The beta
-runs on Solana devnet with practice coins and no real money.
+runs on Solana devnet with test funds and no real money.
 
 ## What you need
 
 - An Android phone (a Seeker or any other). We test on Android 14 and 16.
 - About five minutes.
-- Optional: a wallet app set to devnet. Connected, it holds the practice coin
-  and signs the guard, the way it would with a real coin. Without one, the
-  practice makes its own devnet key inside the app.
+- Optional: a wallet app set to devnet. Connected, it holds the test funds and
+  the coin and signs the buy and the guard, the way it would on mainnet.
+  Without one, the app makes its own devnet key and signs with it.
 
 ## Install
 
@@ -26,18 +26,23 @@ browser or file manager you opened it with.
 
 ## What to try
 
-1. **Practice.** On the first start, tap "Try a practice guard" (later, "Start
-   practice" on the bags list), then "Get a practice coin". The app
-   borrows a practice coin and shows who it would watch. Tap "Next", read
-   "What you will see in your wallet", then "Arm". When you are ready, tap
-   "Make the insiders sell": the guard trips and sells your practice tokens.
-   With a wallet connected, the wallet asks you to sign the arm, and the
-   proceeds land in it.
-2. **The receipt.** Read it: what you got, what you would have got if you had
-   held, and the seconds between their sale and yours, measured on chain.
-3. **The lock screen.** Arm again, lock the phone and wait. The receipt
+1. **Buy.** On the first start, tap "Try it on devnet" (later, "Market" in the
+   action bar). Tap "Get test funds", then "Buy with 1" on any coin. It is a
+   plain swap in a Raydium pool on devnet; the coin lands in your tokens.
+2. **Guard it.** Tap the coin ("Not guarded"). The app reads the pool's
+   history and shows who it would watch: the creator, who got coins before
+   trading opened, the large early buyers. Tap "Next", read "What you will see
+   in your wallet", then "Arm". With a wallet connected, it asks you to sign
+   the buy and the arm, and the proceeds land in it.
+3. **Wait.** Do nothing. These coins' insiders are wallets the keeper runs;
+   a few minutes after you arm (between one and five on the beta), they start
+   selling on their own. The guard trips, the keeper sells your armed amount
+   and the receipt opens by itself, or as a notification if the app is closed.
+4. **The receipt.** Read it: what you got, what you would have got if you had
+   held, and the seconds from the trigger to your sale.
+5. **The lock screen.** Buy and arm again, lock the phone and wait. The receipt
    should show on the lock screen.
-4. **Revoke all.** Always in reach, on the main screen and in the practice.
+6. **Revoke all.** Always in reach, on the main screen and on every receipt.
    Tap it and check that the guards are gone.
 
 ## Tell us
@@ -67,5 +72,6 @@ before the judges do.
 ## What we keep
 
 The [privacy page](../site/privacy/index.html) lists what leaves the phone.
-For the practice that is a random install id and the practice coin you
-borrowed, kept for an hour.
+On the devnet market that is a random install id, which counts test funds
+(five a day), and the token and address of a guard sheet you open, which are
+not stored.

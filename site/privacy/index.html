@@ -21,11 +21,12 @@
 <tr><td>Your wallet address, after you sign in with it</td><td>Our server, linked to the install id and, if you allow notifications, the phone's push token</td><td>Until you sign out or remove the app's data; at most 5 phones per wallet</td></tr>
 <tr><td>Token addresses you look at</td><td>Our server, which asks CoinGecko and keeps the answer</td><td>At most 24 hours</td></tr>
 <tr><td>Transactions you sign</td><td>The Solana network, through our server's RPC relay</td><td>Public on the blockchain, permanently</td></tr>
-<tr><td>Practice coin you borrow</td><td>Our server</td><td>1 hour</td></tr>
+<tr><td>The token and address of a guard sheet you open on devnet</td><td>Our server, to read the pool's history</td><td>Not stored; who to watch for a token is kept 10 minutes, without your address</td></tr>
+<tr><td>The address you ask devnet test funds for</td><td>Devnet, where the funds are sent</td><td>On chain, public</td></tr>
 </table>
 
 <h2>What stays on the phone</h2>
-<p>Your keys stay in your wallet app. The practice key Tellslip makes for devnet stays in the app's own storage and holds only practice tokens.</p>
+<p>Your keys stay in your wallet app. The devnet key Tellslip makes without a wallet stays in the app's own storage and holds only devnet test funds and coins.</p>
 
 <h2>On chain</h2>
 <p>A guard is a public Solana account: anyone can see its owner, the token, the amount and the wallets it watches. Arming, the sale and revoking are public transactions.</p>

@@ -1,5 +1,6 @@
-# The practice guard with a wallet: Fake Wallet connects, signs the arm,
-# holds the coin and the proceeds, then signs "Revoke all" on a second guard.
+# The devnet flow with a wallet: Fake Wallet connects, holds the test funds,
+# signs the buy and the arm, and gets the proceeds; then it signs "Revoke all"
+# on a second guard.
 # Needs Fake Wallet on the device: npx solana-mobile@0.6.0 device install fakewallet.
 appId: app.tellslip
 name: wallet
@@ -22,12 +23,31 @@ name: wallet
     visible: Tokens in your wallet
     timeout: 30000
 
-# Arm, signed by the wallet, then the sale.
-- tapOn: Start practice
-- assertVisible: "The coin goes to your wallet .*, and your wallet signs the guard."
-- tapOn: Get a practice coin
+# Test funds to the wallet, then a buy the wallet signs.
+- tapOn: Open the market
+- assertVisible: "Sent to your wallet .*"
+- tapOn: Get test funds
 - extendedWaitUntil:
-    visible: Who we would watch
+    visible: Test funds sent
+    timeout: 90000
+- tapOn:
+    text: Buy with 1
+    index: 0
+- extendedWaitUntil:
+    visible: "SIGN TRANSACTION\\(S\\)"
+    timeout: 30000
+- takeScreenshot: wallet-sign-buy
+- tapOn:
+    text: AUTHORIZE
+    retryTapIfNoChange: true
+- extendedWaitUntil:
+    visible: Not guarded
+    timeout: 60000
+
+# Arm, signed by the wallet, then the sale, with no button.
+- tapOn: "Guard [A-Z]+"
+- extendedWaitUntil:
+    visible: Created the coin
     timeout: 60000
 - tapOn: Next
 - tapOn: Arm
@@ -39,7 +59,7 @@ name: wallet
     text: AUTHORIZE
     retryTapIfNoChange: true
 - extendedWaitUntil:
-    visible: "Not now|Make the insiders sell"
+    visible: "Not now|What sets it off"
     timeout: 60000
 - runFlow:
     when:
@@ -47,24 +67,32 @@ name: wallet
     commands:
       - tapOn: Not now
 - extendedWaitUntil:
-    visible: Make the insiders sell
-    timeout: 30000
-- tapOn: Make the insiders sell
-- extendedWaitUntil:
     visible: You are out
-    timeout: 120000
+    timeout: 600000
 - takeScreenshot: wallet-receipt
 - tapOn: Done
-# The coin was sold; the proceeds, in the practice quote, are in the wallet.
+# The proceeds, in the practice quote, are in the wallet.
 - extendedWaitUntil:
     visible: Paid out by your guards
     timeout: 30000
 
 # A second guard, revoked: the wallet signs "Revoke all".
-- tapOn: Start practice
-- tapOn: Get a practice coin
+- tapOn: Open the market
+- tapOn:
+    text: Buy with 1
+    index: 0
 - extendedWaitUntil:
-    visible: Who we would watch
+    visible: "SIGN TRANSACTION\\(S\\)"
+    timeout: 30000
+- tapOn:
+    text: AUTHORIZE
+    retryTapIfNoChange: true
+- extendedWaitUntil:
+    visible: Not guarded
+    timeout: 60000
+- tapOn: "Guard [A-Z]+"
+- extendedWaitUntil:
+    visible: Created the coin
     timeout: 60000
 - tapOn: Next
 - tapOn: Arm
@@ -75,8 +103,9 @@ name: wallet
     text: AUTHORIZE
     retryTapIfNoChange: true
 - extendedWaitUntil:
-    visible: Make the insiders sell
+    visible: What sets it off
     timeout: 60000
+- tapOn: Back
 - tapOn: Revoke all
 - extendedWaitUntil:
     visible: "SIGN TRANSACTION\\(S\\)"
@@ -85,6 +114,5 @@ name: wallet
     text: AUTHORIZE
     retryTapIfNoChange: true
 - extendedWaitUntil:
-    visible: Get a practice coin
+    visible: Nothing armed
     timeout: 60000
-- assertNotVisible: Make the insiders sell

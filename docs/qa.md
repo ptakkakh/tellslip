@@ -41,9 +41,9 @@ and keeps the recording as an artifact.
 
 | Flow | Ends with |
 |---|---|
-| `practice` | The notification primer and the system dialog, then the "you are out" receipt for a practice coin on devnet, signed with the app's own key |
-| `wallet` | Fake Wallet connects and signs the arm; the proceeds are in the wallet; a second guard is revoked with the wallet's signature |
-| `revoke` | No armed guard left after "Revoke all" |
+| `market` | Test funds, a buy in a devnet pool, the sheet read from the pool's history, the primer and the system dialog; then, with no tap, the insiders sell and the "you are out" receipt opens. Signed with the app's own key |
+| `wallet` | Fake Wallet connects and signs the buy and the arm; the proceeds are in the wallet; a second guard is revoked with the wallet's signature |
+| `revoke` | A guard opened from the bags list and revoked there; nothing armed after |
 
 On a development build, `launchApp` opens the dev launcher: tap the Metro
 server first, or run the flows against a release APK as the nightly does.

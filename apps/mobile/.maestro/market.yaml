@@ -1,0 +1,93 @@
+# The real devnet flow, from a cold start to the receipt. Needs no wallet: the
+# key kept on this phone signs. Nobody taps a dump button: the market's
+# insiders sell on their own a few minutes after the guard is armed
+# (MARKET_DELAY_MIN_S to MARKET_DELAY_MAX_S on the keeper), so the last wait
+# is long.
+appId: app.tellslip
+name: market
+---
+# Notifications start denied, so the primer and the system dialog show.
+- launchApp:
+    clearState: true
+    permissions:
+      notifications: deny
+# The welcome shows once, on the first start.
+- extendedWaitUntil:
+    visible: Look around first
+    timeout: 30000
+- assertVisible: "Can sell only what you armed, only after the wallets you watch start dumping, paying only you."
+- takeScreenshot: welcome
+- tapOn: Try it on devnet
+
+# Test funds from the faucet, then a plain swap in a devnet pool.
+- extendedWaitUntil:
+    visible: Buy a coin, then guard it
+    timeout: 30000
+- tapOn: Get test funds
+- extendedWaitUntil:
+    visible: Test funds sent
+    timeout: 90000
+- extendedWaitUntil:
+    visible: "Practice SOL\\s*[0-9.]+"
+    timeout: 30000
+- takeScreenshot: market
+- tapOn:
+    text: Buy with 1
+    index: 0
+- extendedWaitUntil:
+    visible: "Bought .*"
+    timeout: 60000
+
+# Home: the coin sits in the bags list, not guarded yet.
+- extendedWaitUntil:
+    visible: Not guarded
+    timeout: 30000
+- takeScreenshot: home-bought
+- tapOn: "Guard [A-Z]+"
+
+# The sheet: who we would watch, read from the pool's history on devnet.
+- extendedWaitUntil:
+    visible: Who we would watch
+    timeout: 30000
+- extendedWaitUntil:
+    visible: Created the coin
+    timeout: 60000
+- assertVisible: Got coins before trading opened
+- assertVisible: Large holder who bought early
+- takeScreenshot: market-sheet
+- tapOn: Next
+- assertVisible: What you will see in your wallet
+- takeScreenshot: market-consent
+- tapOn: Arm
+
+# After the first arm: the notification primer, then the system dialog.
+- extendedWaitUntil:
+    visible: See the receipt on your lock screen
+    timeout: 60000
+- takeScreenshot: market-primer
+- tapOn: Allow notifications
+- tapOn: "(?i)allow"
+- extendedWaitUntil:
+    visible: What sets it off
+    timeout: 30000
+- takeScreenshot: guard-armed
+
+# No button from here: the insiders sell, the guard trips, the keeper sells,
+# and the app opens the receipt by itself.
+- extendedWaitUntil:
+    visible: You are out
+    timeout: 600000
+- assertVisible: If you had held
+- assertVisible: Kept
+- assertVisible: From the trigger
+- takeScreenshot: market-receipt
+- tapOn: Done
+- extendedWaitUntil:
+    visible: Nothing armed
+    timeout: 30000
+- extendedWaitUntil:
+    visible: Paid out by your guards
+    timeout: 30000
+- scrollUntilVisible:
+    element: Receipts
+- takeScreenshot: home-receipts

@@ -20,10 +20,12 @@ jedną zgodą w portfelu. Gdy te portfele zaczynają sprzedawać, program sprzed
 uzbrojoną kwotę, za co najmniej 94% uczciwej ceny, i wypłaca tylko na Twoje
 konto.
 
-Beta działa na devnecie Solany z monetami ćwiczebnymi, bez prawdziwych
-pieniędzy. Portfel ustawiony na devnet jest opcjonalny: podłączony trzyma
-monetę ćwiczebną i podpisuje strażnika, a bez niego aplikacja podpisuje
-własnym kluczem devnet.
+Beta działa na devnecie Solany ze środkami testowymi, bez prawdziwych
+pieniędzy. Kupujesz monetę w prawdziwej puli na devnecie i uzbrajasz na niej
+strażnika; jej insiderzy, portfele prowadzone przez keepera, po kilku minutach
+sami zaczynają sprzedawać, a strażnik cię wyprowadza. Portfel ustawiony na
+devnet jest opcjonalny: podłączony trzyma monetę i podpisuje zakup oraz
+strażnika, a bez niego aplikacja podpisuje własnym kluczem devnet.
 
 <p align="center"><img src="docs/images/demo.webp" width="300" alt="Ćwiczenie na devnecie: uzbrojenie, sprzedaż insiderów, sprzedaż strażnika i paragon"></p>
 

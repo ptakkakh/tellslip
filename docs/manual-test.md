@@ -18,29 +18,38 @@ step in the release pull request, or in `data/beta/` for testers.
 ## Connect
 
 1. Tap connect and approve in the wallet.
-2. Expected: your address in mono, the bags of the wallet, the "Practice on
-   devnet" label where it applies.
+2. Expected: your address in mono, the tokens of the wallet, the "Devnet"
+   badge in the island.
 
-## Practice
+## The devnet market
 
 1. On a fresh install the welcome shows the three steps and the trust sentence.
-   Tap "Try a practice guard", then "Get a practice coin".
-2. Expected: "Who we would watch" with three lines, each watched wallet with
-   its source and time. Tap "Next".
-3. Tap "Arm". Expected: the "This is what your wallet will show" screen, then the
+   Tap "Try it on devnet", then "Get test funds". Expected: "Test funds sent"
+   and the practice SOL under "Test funds".
+2. Tap "Buy with 1" on a coin. Expected: the wallet's signing screen when one
+   is connected, then "Bought" and the coin in the tokens as "Not guarded".
+3. Tap the coin. Expected: "Who we would watch", read in a few seconds: the
+   insiders and early buyers, each wallet with where it came from (created the
+   coin, got coins before trading opened, large holder who bought early). Tap
+   "Next".
+4. Tap "Arm". Expected: the "What you will see in your wallet" screen, then the
    wallet's own approval screen with the exact amount. Note any warning the
    wallet shows, word for word.
-4. After the first arm only: "See the receipt on your lock screen". Tap "Allow
+5. After the first arm only: "See the receipt on your lock screen". Tap "Allow
    notifications" and allow in the system dialog. Expected: a "Guard armed"
    notification with "Revoke all".
-5. Tap "Make the insiders sell". Expected: the hold counting down in the app and
-   in the notification, then the "you are out" receipt with the price kept and
-   the time measured on chain, and the receipt as a notification.
+6. Touch nothing. Expected, one to five minutes later: "Selling now" on the
+   guard and in the notification, then the "you are out" receipt opens by
+   itself, with the price kept and the seconds from the trigger, and the
+   receipt as a notification.
+7. A token the program would refuse (one whose mint authority is still set, or
+   with no pool we can guard): tap it. Expected: "This token cannot be
+   guarded" and the reason.
 
 ## The guard screen
 
-1. Arm a practice guard, close the practice with the cross and tap the guard on
-   the bags list.
+1. Buy and arm a coin on the devnet market, go back and tap its guard on the
+   bags list.
 2. Expected: the armed amount, "What sets it off" with each rule and how close
    it is, every watched wallet with its class and its balance against the
    baseline, the floor, where it pays and the days left.
@@ -49,14 +58,14 @@ step in the release pull request, or in `data/beta/` for testers.
 
 ## Lock screen
 
-1. Arm a practice coin again and lock the emulator (power button in the side
+1. Buy and arm a coin again and lock the emulator (power button in the side
    bar, then set a PIN in Settings if none is set).
 2. Expected: the receipt appears on the lock screen with the amount, the
    CoinGecko fact with its time, and no address.
 
 ## Revoke all
 
-1. Arm two practice guards.
+1. Buy and arm two coins.
 2. Tap "Revoke all" on the main screen and approve in the wallet. Also try it
    from the guard's notification: it opens the app and asks the wallet.
 3. Expected: both guards gone in the app, and no approval left for the guard's
@@ -77,5 +86,5 @@ These only exist on a real Seeker. Record the screen for each.
    screen, confirmed with a double press of the side button. Note its wording.
 3. Expected: the app knows the device holds a Seeker Genesis Token (the guard
    count on the beta page goes up by one Seeker).
-4. Leave the app in the background for 10 minutes, then trigger a practice
-   dump. Expected: the countdown and the receipt arrive.
+4. Arm a coin on the devnet market and leave the app in the background until
+   its insiders sell. Expected: the countdown and the receipt arrive.

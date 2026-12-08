@@ -10,8 +10,8 @@ that are easy to get wrong.
 | `apps/mobile` | The Android app: Expo and React Native, started from the official `expo-kit-wallet` template (`git show scaffold` is the untouched template) |
 | `programs/tellslip` | The Solana program (Anchor). Its rules: [program.md](program.md) |
 | `packages/sdk` | TypeScript client: accounts, addresses, transaction builders, the floor math |
-| `services/worker` | Cloudflare Worker: CoinGecko proxy, Sign in with Solana, practice sponsor, push relay |
-| `services/keeper` | Watches guarded pools, sends trips and sales, runs the canary and the shadow log |
+| `services/worker` | Cloudflare Worker: CoinGecko proxy, Sign in with Solana, the devnet market and guard sheet (forwarded to the keeper), push relay |
+| `services/keeper` | Watches guarded pools, sends trips and sales, builds guard sheets from chain history, runs the devnet market, the canary and the shadow log |
 | `site` | Terms, privacy, status and `/.well-known/assetlinks.json` |
 | `data` | Raw results: `d1/` checks, `shadow-log/`, `canary/` |
 | `assets/brand` | Icons, wordmark, banner ([design.md](design.md)) |
@@ -20,7 +20,7 @@ that are easy to get wrong.
 
 | Where | Cluster | Why |
 |---|---|---|
-| Practice ("Practice guard") | devnet | Free for testers and judges; fees and rent paid by the Worker's sponsor key |
+| Devnet market | devnet | Free for testers and judges: the keeper's faucet sends test funds and SOL for fees; the coins' insiders are keeper wallets that sell on their own |
 | Beta guards | devnet, for now | The beta is devnet only; mainnet comes after review, with the beta limits in `Config` |
 | Data shown in the app | mainnet, read only | CoinGecko on-chain data exists only for mainnet |
 
@@ -102,7 +102,7 @@ part adds its own tests; CI runs all of them on every pull request
 - **Firebase without Play.** Initialising FCM on an image without Google Play
   crashes at start. Check for Play services first.
 - **Devnet airdrops.** Public devnet RPC answers 410 to airdrop requests. The
-  practice never asks for one.
+  faucet never asks for one.
 - **Background limits.** From Android 14 a cached app is frozen about 10 s after
-  it leaves the screen. The practice and every sale window run in a short
+  it leaves the screen. Every sale window runs in a short
   foreground service.
