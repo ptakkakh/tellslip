@@ -13,7 +13,7 @@ import { type MarketCoin, buy, faucet, isQuote, marketCoins, price } from '@/tel
 import { friendly, showNotice } from '@/tellslip/notice'
 import { haptic } from '@/tellslip/notify'
 import { color, space } from '@/tellslip/theme'
-import { Body, Button, Card, ClusterBadge, Heading, IconButton, Muted, Row, Section, SkeletonRow, Small, Strong, Title } from '@/tellslip/ui'
+import { Body, Button, Card, ClusterBadge, Heading, IconButton, Muted, Row, Section, SkeletonRow, Small, Strong, Title, TokenIcon } from '@/tellslip/ui'
 
 const QUOTE = 1_000_000_000n
 /** What one tap buys with, in practice SOL. */
@@ -89,6 +89,7 @@ export default function Market() {
           {(coins.data ?? []).map((c) => (
             <Card key={c.mint} style={st.coin}>
               <View style={st.coinHead}>
+                <TokenIcon kind="other" market symbol={c.symbol} mint={c.mint} size={32} />
                 <Strong style={{ flex: 1 }}>{c.symbol}</Strong>
                 <Small>{`${price(c).toPrecision(3)} practice SOL each`}</Small>
               </View>

@@ -152,7 +152,7 @@ export default function Bags() {
               return (
                 <Enter key={b.mint} index={i}>
                   <Press label={g ? `Guard on ${sym}` : open ? `Guard ${sym}` : undefined} disabled={!open} onPress={open} style={st.token} pressedStyle={st.tokenPressed}>
-                    <TokenIcon kind={kind} symbol={sym} mint={b.mint} />
+                    <TokenIcon kind={kind} symbol={sym} mint={b.mint} market={!!known} />
                     <View style={{ flex: 1, gap: 2 }}>
                       <Strong numberOfLines={1}>{name}</Strong>
                       <Small numberOfLines={1}>{twin && known ? `${sub}, ${short(b.mint)}` : sub}</Small>

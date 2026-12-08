@@ -32,7 +32,8 @@ state first, one decision per screen, nothing decorative.
   a short title, one sentence the reader can act on. Never the system alert
   box, a stack trace or "something went wrong".
 - Tokens show their own icon: the logo when there is one, SOL's mark for
-  practice SOL, else a disc coloured by the mint. Never
+  practice SOL, a mark of its own for each devnet market coin (a fern, a kiln,
+  a moth, each on its own colour), else a disc coloured by the mint. Never
   letters on a grey tile. A row names the token and its symbol; the mint stays
   on the guard screen, except to tell apart two coins of one name.
 - The sheet's order: the action bar, then the tokens (with "Connect wallet" in

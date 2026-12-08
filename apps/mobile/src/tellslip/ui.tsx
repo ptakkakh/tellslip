@@ -13,7 +13,7 @@ import Animated, {
   withTiming,
 } from 'react-native-reanimated'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
-import Svg, { Circle, Defs, G, LinearGradient, Path, Stop } from 'react-native-svg'
+import Svg, { Circle, Defs, Ellipse, G, LinearGradient, Path, Rect, Stop } from 'react-native-svg'
 
 import { dismissNotice, notices, subscribeNotices } from './notice'
 import { color, font, radius, space } from './theme'
@@ -229,16 +229,75 @@ const SolCoin = ({ size }: { size: number }) => (
   </Svg>
 )
 
+/** The devnet market's coins, each with a mark of its own instead of a letter. */
+const FERN_LEAVES = [
+  [17.65, 25, 8],
+  [18.24, 20.5, 7],
+  [18.82, 16, 5.5],
+  [19.34, 12, 4],
+] as const
+const leaf = (x: number, y: number, w: number, side: 1 | -1) =>
+  `M${x} ${y} Q${x + side * w * 0.6} ${y - 0.5} ${x + side * w} ${y - 3.5} Q${x + side * w * 0.45} ${y - 2.8} ${x} ${y - 1.4} Z`
+
+const MARKET_LOGOS: Record<string, ReactNode> = {
+  FERN: (
+    <>
+      <Circle cx={18} cy={18} r={18} fill="#1E4D2B" />
+      <Path d="M17 30 C18 22 19 15 20 7" stroke="#8FE3A1" strokeWidth={1.4} strokeLinecap="round" fill="none" />
+      {FERN_LEAVES.map(([x, y, w]) => (
+        <G key={y} fill="#8FE3A1">
+          <Path d={leaf(x, y, w, -1)} />
+          <Path d={leaf(x, y, w, 1)} />
+        </G>
+      ))}
+    </>
+  ),
+  KILN: (
+    <>
+      <Circle cx={18} cy={18} r={18} fill="#5A2618" />
+      <Rect x={16.5} y={6} width={3} height={4.5} rx={0.6} fill="#E8A07A" />
+      <Path d="M9 27 V18 A9 9 0 0 1 27 18 V27 Z" fill="#C2603A" />
+      <Path d="M13.5 27 V21.5 A4.5 4.5 0 0 1 22.5 21.5 V27 Z" fill="#2A120B" />
+      <Path d="M18 26.5 C15.6 25.6 15.8 23 17.4 21.2 C17.4 22.6 18.4 23 18.8 22.2 C19.4 21 18.8 19.8 18.4 19.2 C21 20.4 21.4 23.4 20.6 24.8 C20 26 19 26.5 18 26.5 Z" fill="#FFC53D" />
+      <Rect x={7} y={27} width={22} height={2} rx={1} fill="#E8A07A" />
+    </>
+  ),
+  MOTH: (
+    <>
+      <Circle cx={18} cy={18} r={18} fill="#2E2A4F" />
+      <G fill="#E9D8A6">
+        <Path d="M18 14 C14 8 7 8 7.5 13.5 C8 17.5 13 18.5 18 17 Z" />
+        <Path d="M18 14 C22 8 29 8 28.5 13.5 C28 17.5 23 18.5 18 17 Z" />
+        <Path d="M18 17.5 C14 18 10 21 11.5 24.5 C13 27 16.5 24 18 20.5 Z" />
+        <Path d="M18 17.5 C22 18 26 21 24.5 24.5 C23 27 19.5 24 18 20.5 Z" />
+      </G>
+      <Circle cx={12} cy={13} r={1.6} fill="#2E2A4F" />
+      <Circle cx={24} cy={13} r={1.6} fill="#2E2A4F" />
+      <Ellipse cx={18} cy={18} rx={1.4} ry={6.5} fill="#B79E6A" />
+      <Path d="M17.4 12 C16.5 9.5 15 8 13.5 7.5 M18.6 12 C19.5 9.5 21 8 22.5 7.5" stroke="#E9D8A6" strokeWidth={0.9} strokeLinecap="round" fill="none" />
+    </>
+  ),
+}
+
 /** A colour per mint, so unknown tokens are told apart before their logo loads. */
 const hue = (key: string) => [...key].reduce((h, c) => (h * 31 + c.charCodeAt(0)) % 360, 7)
 
 /**
  * A token's icon: its logo when we have one, the practice coins' own marks,
- * else its first letter on a disc coloured by its mint.
+ * the devnet market's marks for its coins (`market`: the mint came from the
+ * market list, so another token of the same name never gets one), else its
+ * first letter on a disc coloured by its mint.
  */
-export function TokenIcon({ kind, symbol, mint, size = 38 }: { kind: 'practice' | 'sol' | 'other'; symbol: string; mint: string; size?: number }) {
+export function TokenIcon({ kind, symbol, mint, size = 38, market = false }: { kind: 'practice' | 'sol' | 'other'; symbol: string; mint: string; size?: number; market?: boolean }) {
   if (kind === 'practice') return <PracticeCoin size={size} />
   if (kind === 'sol') return <SolCoin size={size} />
+  const logo = market ? MARKET_LOGOS[symbol] : undefined
+  if (logo)
+    return (
+      <Svg width={size} height={size} viewBox="0 0 36 36" accessibilityLabel={symbol}>
+        {logo}
+      </Svg>
+    )
   return (
     <View style={[s.disc, { width: size, height: size, borderRadius: size / 2, backgroundColor: `hsl(${hue(mint)}, 35%, 28%)` }]}>
       <Text style={s.discText}>{symbol.slice(0, 1).toUpperCase()}</Text>
