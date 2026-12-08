@@ -30,6 +30,23 @@ on another is the most common silent failure.
 Until the beta gate, everything that sends a transaction runs on localnet or
 devnet only. Mainnet is read for CoinGecko data and nothing else.
 
+### The devnet keeper on this computer
+
+The Fly trial stops a machine five minutes after it starts. Until the keeper
+has a paid machine, it can run here instead, free, behind a Cloudflare quick
+tunnel:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File services/keeper/local-devnet.ps1
+```
+
+The script builds the keeper, opens the tunnel, sets the Worker's
+`PRACTICE_URL` secret to the tunnel's address and runs the keeper on devnet
+with the market. It needs `services/keeper/.env` (keys and RPC), `cloudflared`
+and a logged-in `wrangler`. Guards sell and the market's insiders dump only
+while the window is open and the computer is awake; each start gets a new
+address, and the first calls after it may be refused for a few seconds.
+
 ## Containers
 
 Everything except the app and the emulator runs in Docker (`compose.yaml`), so
