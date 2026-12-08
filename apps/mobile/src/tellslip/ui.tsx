@@ -2,15 +2,14 @@ import MaterialIcons from '@expo/vector-icons/MaterialIcons'
 import { type ComponentProps, type ReactNode, useEffect, useState, useSyncExternalStore } from 'react'
 import { ActivityIndicator, Pressable, type StyleProp, StyleSheet, Text, type TextStyle, View, type ViewStyle } from 'react-native'
 import Animated, {
+  FadeIn,
   FadeInDown,
   FadeInUp,
   FadeOutUp,
-  ZoomIn,
   useAnimatedStyle,
   useReducedMotion,
   useSharedValue,
   withRepeat,
-  withSpring,
   withTiming,
 } from 'react-native-reanimated'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
@@ -60,7 +59,7 @@ const AnimatedPressable = Animated.createAnimatedComponent(Pressable)
 
 /**
  * A pressable that gives a little under the finger: down to 97% on press,
- * back with a spring. Still under reduced motion.
+ * then straight back, without a bounce. Still under reduced motion.
  */
 export function Press(p: {
   children: ReactNode
@@ -91,7 +90,7 @@ export function Press(p: {
       }}
       onPressOut={() => {
         setPressed(false)
-        scale.set(withSpring(1, { damping: 14, stiffness: 260 }))
+        scale.set(withTiming(1, { duration: 120 }))
       }}
       style={[p.style, pressed && p.pressedStyle, anim]}
     >
@@ -390,7 +389,7 @@ export function Island(p: { title: string; cluster?: string; leading?: ReactNode
   const reduce = useReducedMotion()
   return (
     <View style={s.islandRow}>
-      <Animated.View entering={reduce ? undefined : ZoomIn.springify().damping(18)} style={[s.island, !p.leading && s.islandMarkStart, !p.trailing && s.islandEnd]}>
+      <Animated.View entering={reduce ? undefined : FadeIn.duration(180)} style={[s.island, !p.leading && s.islandMarkStart, !p.trailing && s.islandEnd]}>
         {p.leading ?? <MarkGlyph size={22} ink={color.brand} />}
         <Text style={s.islandTitle}>{p.title}</Text>
         {p.cluster ? (

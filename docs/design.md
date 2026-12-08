@@ -20,7 +20,7 @@ state first, one decision per screen, nothing decorative.
   the way a phone's camera cut-out holds live state. The orange mark (or a
   back arrow on a guard) and the name sit on the left; the cluster in orange
   after a hairline while it is not mainnet, and at most one action
-  (settings), sit on the right. It springs in once when the screen opens. Nothing else on the
+  (settings), sit on the right. It fades in once when the screen opens. Nothing else on the
   block is outlined or boxed.
 - The welcome and each guard open on the same orange block: the welcome with
   the promise in big ink type, a guard with its amount and facts (red while it
