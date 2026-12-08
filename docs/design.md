@@ -9,61 +9,56 @@ state first, one decision per screen, nothing decorative.
 - Native Android: the native stack navigator, system switches and bottom
   sheets, Material 3 as the skeleton with our own tokens on top. Nothing that
   looks like a web page in a phone frame.
-- One main screen. At the top an orange block holds the island, the one
-  number that matters (what is guarded now) and a line of
-  plain facts under it: wallets watched, when the first guard ends. The block
-  turns red while a guard sells. A dark sheet slides over the block with the
-  joined action bar (market, wallet, receipts, "Revoke all"), the tokens and
-  the receipts. No tab bar, no floating action button, no greeting, no
-  portfolio value.
-- The island is the bar on the orange block: a dark capsule across the top,
-  the way a phone's camera cut-out holds live state. The orange mark (or a
-  back arrow on a guard) and the name sit on the left; the cluster in orange
-  after a hairline while it is not mainnet, and at most one action
-  (settings), sit on the right. It fades in once when the screen opens. Nothing else on the
-  block is outlined or boxed.
-- The welcome and each guard open on the same orange block: the welcome with
-  the promise in big ink type, a guard with its amount and facts (red while it
-  sells). Other screens are dark with a back button and a title.
-- "Revoke all" is visible on the main screen (in the action bar, in red), on
-  every receipt and in the notification of an armed guard.
+- One main screen, on an espresso ground. At the top the mark on its apricot
+  tile, the wordmark, the cluster while it is not mainnet and settings. Under
+  it the one number that matters (what is guarded now) in Archivo, one
+  sentence about the rule closest to setting it off, and a thick time bar for
+  the guard's 30 days with its state on the left and the days left on the
+  right. The bar turns red while a guard sells. Then the main actions as four
+  tiles (market, wallet, slips, "Revoke all"), the tokens and the slips. No
+  tab bar, no floating action button, no greeting, no portfolio value.
+- With nothing armed the number gives way to "Nothing armed", one line on
+  what to do and the apricot "Open the market" button.
+- Inner screens open on a bar with back (or close) on the left and what the
+  screen is about, in small type, on the right, then a big Archivo title.
+- "Revoke all" is visible on the main screen (a red tile), on every slip and
+  in the notification of an armed guard.
 - Errors and confirmations are notices that drop in at the top of the screen,
   clear of the buttons, and leave by themselves: an icon in the state's colour,
   a short title, one sentence the reader can act on. Never the system alert
   box, a stack trace or "something went wrong".
-- Tokens show their own icon: the logo when there is one, SOL's mark for
-  practice SOL, a mark of its own for each devnet market coin (a fern, a kiln,
-  a moth, each on its own colour), else a disc coloured by the mint. Never
-  letters on a grey tile. A row names the token and its symbol; the mint stays
-  on the guard screen, except to tell apart two coins of one name.
-- The sheet's order: the action bar, then the tokens (with "Connect wallet" in
-  their heading while none is connected), the devnet market hint while nothing is
-  armed, the receipts, and "How Tellslip works" under About. Icons and text in
-  every list sit in the same two columns.
+- Tokens show their own icon: the logo when there is one, three sand bars on a
+  brown disc for practice SOL (never SOL's own colours: it is not SOL), a mark
+  of its own for each devnet market coin (a fern, a kiln, a moth), else a disc
+  coloured by the mint. Never letters on a grey tile. A row names the token
+  and its symbol; the mint stays on the guard screen, except to tell apart two
+  coins of one name.
 - Icons: Material Symbols, one style, only where they mean an action or a state.
   No emoji anywhere in the interface.
-- Haptics: confirm when a guard is armed, a distinct pattern when a receipt
-  arrives, reject when a transaction is refused.
 
 ## Colour
 
-Tokens are named after state, never `primary` or `accent`.
+Tokens are named after state, never `primary` or `accent`. The ground is
+darker than its tiles, so layers part without borders.
 
 | Token | Hex | Use |
 |---|---|---|
-| `--bg` | `#0B0D10` | App and splash background, the sheet |
-| `--surface` | `#14171C` | Cards, the action bar, the receipt slip |
-| `--raised` | `#1C2128` | Pressed cards, tiles, quiet buttons, skeletons |
-| `--line` | `#262C35` | Hairlines, leaders, empty meters |
-| `--brand` | `#FF8A4C` | The header block, the icon tile, the one main button on a screen |
-| `--brand-deep` | `#E8733A` | A pressed main button |
-| `--ink-on-brand` | `#1A0D05` | Glyph and text on orange |
-| `--armed` | `#FFC53D` | Only the "armed" state and warnings |
-| `--safe` | `#2EE6A8` | Only "you are out" |
-| `--tripped` | `#FF4D5E` | Only an insider move, "selling" or an error |
-| `--text` | `#F2F4F7` | Text on the dark background |
-| `--text-2` | `#A6AEBB` | Secondary text |
-| `--muted` | `#6B7480` | Labels, captions, mints |
+| `--bg` | `#1B130C` | App and splash background |
+| `--surface` | `#2A1F15` | Tiles, cards, the time bar's track, skeletons |
+| `--raised` | `#35281C` | Quiet buttons, the hold button before it fills, pressed cards |
+| `--line` | `#352D26` | Hairlines between rows |
+| `--brand` | `#FFB38A` | Apricot: the mark's tile and the one main button on a screen. Never a state |
+| `--brand-deep` | `#F29C6E` | A pressed main button |
+| `--ink-on-brand` | `#2B1D10` | Glyph and text on apricot or amber |
+| `--armed` | `#FFB020` | Only "guarded", a rule nearing, the hold filling |
+| `--safe` | `#2FD4A3` | Only "you are out" |
+| `--tripped` | `#FF5C4D` | Only an insider move, "selling", "Revoke all" or an error |
+| `--text` | `#FBF7F0` | Text |
+| `--text-2` | `#E3D3B5` | Secondary text, links |
+| `--muted` | `#A8936F` | Labels, captions |
+| `--paper` | `#F3EDE2` | The slip, the one thing made to look like paper |
+| `--ink`, `--ink-2` | `#2B1D10`, `#6A5844` | Text on the slip |
+| `--stamp` | `#0E7A5C` | The stamp and "kept" on the slip |
 
 - Flat colours. No gradients, glows, neon, glass panels, purple, or the Solana
   purple-green gradient.
@@ -74,75 +69,88 @@ Tokens are named after state, never `primary` or `accent`.
 
 | Face | Role |
 |---|---|
-| Inter | Headlines, amounts (700, tabular figures) and all interface text (400, 500, 600) |
-| Inter 500 | Addresses, mints and transaction hashes, shortened to `35X9...qFNJ` |
+| Archivo Expanded 780 | Titles and amounts: display 29 to 32, heading 25, title 19, the home amount 46 with its unit at 18 |
+| Atkinson Hyperlegible Next 400 to 700 | Everything you read: body 15.5 on 22, labels 13.5 |
+| Atkinson Hyperlegible Mono 500 | Addresses and hashes only, shortened to `35X9...qFNJ` |
 
-- One face. A second, monospaced face for addresses read as a terminal; a
-  shortened address in Inter reads as a wallet does.
-- Sentence case. No tracked-out capitals above headings. Real steps (arm,
-  watch, out; arming a guard) are numbered `01`, `02`, `03` in orange beside
-  each step, with a hairline between them; no filled number squares.
-- Large amounts tighten to about `-0.03em`; body text untracked.
-- No slashed zeros in amounts: they read as a terminal, not a wallet.
+- The faces are cut from the OFL variable fonts at fixed widths and weights
+  (`apps/mobile/assets/fonts`, licences beside them).
+- Amounts use tabular figures. Atkinson's slashed zero stays: it is there so
+  0 and O are never confused.
+- Sentence case. No tracked-out capitals above headings; the one set of
+  capitals is the stamp on a slip. Real steps (arm, watch, out) are numbered
+  `01`, `02`, `03` beside each step, with a hairline between them.
 
 ## Layout
 
-- Group with space, type and alignment. A card only for an object you act on:
-  a bag, a receipt.
+- Group with space, type and alignment. A card only for an object you act on
+  or a set of limits read together.
 - A decision screen has one number or state, one sentence of why, one button.
 - A subtitle only when it says something the heading does not.
 - No one-sided coloured border on a panel, no icon in a circle above a heading,
-  no grid of identical cards, no pill above a title, no pill-shaped buttons
-  (the island is the one capsule, and it is a bar, not a button),
+  no grid of identical cards, no pill above a title, no pill-shaped buttons,
   no pulsing dots: a state is a word in its colour.
-- Buttons are rectangles with a 10 dp corner. One main (orange) button per
-  screen. "Revoke all" and "Revoke this guard" are red words in the content,
-  under the last thing they act on, never a box pinned to the bottom.
-- The receipt motif (a printed slip with torn edges and dotted leaders) is
-  only for receipts of a sale, never for other cards.
-- No status sentence in a tinted box ("1 guard armed, watching 6 wallets" on
-  a darker shade of the same colour). It is the stock banner of generated
-  interfaces: a container that adds no order, a count spelled out in a
-  template sentence, and the meta pushed to the right edge. State goes in the
-  label above the number and in the colour of the block; the numbers stand
-  as separate facts, the way a wallet shows a balance and its change.
-- No full-width outlined button pinned under the list. Actions live in the
-  action bar; a screen has at most one big button, and it means "go on".
+- Radii: 8 for the mark's tile, 14 for buttons and tiles, 20 for cards, 26
+  for sheets. Only the slip and notices cast a shadow.
+- One main (apricot) button per screen. "Revoke this guard" is red words under
+  the last thing it acts on, never a box pinned to the bottom.
+- The step that hands over a token is held, not tapped: "Hold to arm" fills
+  amber over 1.2 s and letting go early empties it. A screen reader's
+  activate arms at once.
+- The slip (paper, torn edges, dotted leaders, a stamp) is only for the sale,
+  never for other cards.
+- No status sentence in a tinted box. State is a word in its colour under the
+  time bar; the numbers stand as separate facts.
 
 ## Screens
 
 | Screen | What it holds |
 |---|---|
-| Welcome | Shown once: the promise on the orange block, the three real steps (arm, watch, out) on the sheet, the trust sentence, "Try it on devnet", "Connect wallet" |
-| Your bags | The one main screen: the orange block with what is guarded and its facts, the action bar (market, wallet, receipts, "Revoke all"), the tokens with their state (a tap on one not guarded opens its sheet), the last receipts |
-| Guard | One armed guard: the amount and its facts on the block, each rule of the trigger with a meter, the watched wallets, the limits, "Revoke this guard" |
+| Welcome | Shown once, three pages you swipe: a guard with its bar filling, who holds a coin, an example slip that prints. Then the trust sentence, "Try it on devnet", "Connect wallet", "Look around first" |
+| Home | The header, the number, its sentence and the time bar (or "Nothing armed"), the four action tiles, the tokens with their state (a tap on one not guarded opens its first look), the last slips |
+| Arm | Three steps: the first look (a bar of who holds the coin, insiders, early buyers, the pool and everyone else, with one sentence, then who we would watch, each wallet with where it came from), what the wallet will show with "Hold to arm", the notification primer. A token the program would refuse says why |
+| Guard | The amount, its sentence and time bar, each rule of the trigger with a meter, who it watches, the limits, "Revoke this guard" |
 | Market | Devnet only: test funds from the faucet, then each coin with its price, its pool and "Buy with 1" or "Buy with 2"; one plain line saying Tellslip runs these coins' insiders |
-| Arm | Three steps with a progress bar: who we would watch (read from the pool's history, each wallet with where it came from), what the wallet will show, the notification primer. A token the program would refuse says why |
-| Receipt | A printed slip: "You are out", what it paid, what holding would give now, the time from the trigger to the sale, counted in slots |
-| Receipts | Every receipt this phone has shown, newest first |
+| Slip | "You are out", then the slip prints: what it paid, what holding would give now, what leaving kept, the time from the trigger to the sale, the stamp |
+| Slips | Every slip this phone has shown, as a pile of paper, newest first |
 | Settings, How it works | The wallet, the cluster, notifications, the program; the rules in plain words |
-
-Sub-screens have a back button and a title in the bar, no tab bar. The
-cluster shows as a badge while it is not mainnet.
 
 ## Motion
 
-One planned moment: the sale, from the countdown to the receipt, where the
-amount counts up and the check springs in. Everything else moves only in
-answer to a touch or to data arriving: a pressed control gives to 97%, list
-rows come in from just below one after another, loading rows breathe as grey
-skeletons and meters slide to their value. All of it respects reduced motion
-(react-native-reanimated).
+| Name | Time | For |
+|---|---|---|
+| quick | 120 ms | A press gives to 97%, no spring |
+| base | 220 ms | A state changes, a stamp lands |
+| bar | 420 ms | A bar or meter slides to its value |
+| print | 1.7 s | The slip feeds out in nine steps |
+
+Two planned moments: the hold that arms a guard and the slip printing after a
+sale. Everything else moves only in answer to a touch or to data arriving:
+rows come in from just below one after another, loading shapes breathe as
+skeletons the size of what they stand for. All of it respects reduced motion
+(react-native-reanimated): the slip is simply there, the hold still needs a
+hold.
+
+## Haptics
+
+| Moment | Feel |
+|---|---|
+| Holding to arm | A selection tick every 150 ms, then success when armed |
+| A rule nears its threshold | One warning |
+| The guard trips | Error, then a heavy tap |
+| The slip prints | A light tap per step, a medium one for the stamp |
+| A receipt arrives | Two heavy taps |
+| A transaction is refused | Error |
 
 ## Brand files
 
 `assets/brand/`: the mark, the apricot store icon (512, no alpha), adaptive
 foreground and monochrome layers (432), the 24 dp notification glyph (white,
-coloured in code with `0xFFFF8A4C`), the wordmark in two versions and the 1200x600
+coloured in code with `#FFB38A`), the wordmark in two versions and the 1200x600
 banner with its bottom-left 300x300 corner left empty.
 
-Splash: window background `#0B0D10`, icon background `#FF8A4C`, the adaptive
-foreground as the icon.
+Splash: window background `#1B130C`, icon background `#FFB38A`, the adaptive
+foreground as the icon. Both need a native rebuild to change.
 
 ## Copy
 

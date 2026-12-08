@@ -6,8 +6,12 @@ name: revoke
 - launchApp:
     clearState: true
 - extendedWaitUntil:
-    visible: Look around first
+    visible: Skip
     timeout: 30000
+- tapOn: Skip
+- extendedWaitUntil:
+    visible: Look around first
+    timeout: 10000
 - tapOn: Look around first
 - extendedWaitUntil:
     visible: Nothing armed
@@ -21,14 +25,14 @@ name: revoke
     text: Buy with 1
     index: 0
 - extendedWaitUntil:
-    visible: Not guarded
+    visible: Guard it
     timeout: 60000
 - tapOn: "Guard [A-Z]+"
 - extendedWaitUntil:
     visible: Created the coin
     timeout: 60000
 - tapOn: Next
-- tapOn: Arm
+- longPressOn: Hold to arm
 - extendedWaitUntil:
     visible: "Not now|What sets it off"
     timeout: 60000
@@ -44,7 +48,7 @@ name: revoke
 - takeScreenshot: guard
 - tapOn: Back
 - extendedWaitUntil:
-    visible: ".* wallets watched"
+    visible: Guarded
     timeout: 30000
 - tapOn: "Guard on [A-Z]+"
 - extendedWaitUntil:
@@ -56,4 +60,4 @@ name: revoke
 - extendedWaitUntil:
     visible: Nothing armed
     timeout: 60000
-- assertVisible: Not guarded
+- assertVisible: Guard it

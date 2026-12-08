@@ -14,8 +14,10 @@ Nothing released yet. The first beta, 0.1.0, is planned for 11 December 2026.
   The market coins' insiders are wallets our keeper runs; a few minutes after
   you arm, they sell on their own, and the receipt opens by itself or arrives
   as a notification.
-- A welcome on the first start: what a guard does in three steps, the trust
-  sentence, and a way straight onto the devnet market or to connect a wallet.
+- A welcome on the first start: three pages you swipe through, each with a
+  working piece of the app (a guard's bar filling, who holds a coin, a slip
+  that prints), then the trust sentence and a way straight onto the devnet
+  market or to connect a wallet.
 - The bags list shows a line for what is armed, each guard with its days left,
   practice SOL paid out by a guard, and the receipts you have had.
 - A screen for each guard: every watched wallet with its balance against the
@@ -26,14 +28,17 @@ Nothing released yet. The first beta, 0.1.0, is planned for 11 December 2026.
 - Arming has a progress bar, the watched wallets on its sheet and a preview
   of the receipt before it asks about notifications.
 - The receipt links to the sale on Solana Explorer.
-- A new look: a near-black screen with one orange accent and Inter
-  throughout. The main screen opens with what is guarded now, the wallets
-  watched and when the guard ends, then your tokens with their icons on a dark
-  sheet; "Revoke all" sits in the action bar. A dark island at the top holds
-  the mark, the name, Devnet and settings. The welcome and each guard open
-  on the same orange block, and steps are numbered 01, 02, 03. The receipt is
-  a printed slip whose amount counts up. Buttons give under your finger, lists
-  come in row by row and loading rows show their shape.
+- A new look: an espresso-brown screen, Archivo Expanded for titles and
+  amounts, Atkinson Hyperlegible for everything you read, and apricot only for
+  the mark and the one main button. The main screen opens with what is
+  guarded as one big number, a sentence about the rule closest to setting it
+  off, and a bar for the guard's 30 days; the main actions are four tiles,
+  "Revoke all" in red among them. Arming opens on a first look at who holds
+  the coin, and the guard is armed by holding the button for a moment, with a
+  tick you can feel. The receipt is now a slip that prints out line by line
+  and gets stamped, and every slip you have had sits in a pile under Slips.
+  Buttons give under your finger, lists come in row by row and loading shapes
+  stand where the content will be.
 - Errors show as a short note at the top of the screen in plain words, such as
   "The practice desk did not answer. Try again in a moment.", in place of the
   system alert box. Revoking says when the approval is gone.

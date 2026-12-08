@@ -9,8 +9,12 @@ name: wallet
     clearState: true
 # Connect from the welcome, which shows once, on the first start.
 - extendedWaitUntil:
-    visible: Look around first
+    visible: Skip
     timeout: 30000
+- tapOn: Skip
+- extendedWaitUntil:
+    visible: Look around first
+    timeout: 10000
 - tapOn: Connect wallet
 - extendedWaitUntil:
     visible: AUTHORIZE DAPP
@@ -41,7 +45,7 @@ name: wallet
     text: AUTHORIZE
     retryTapIfNoChange: true
 - extendedWaitUntil:
-    visible: Not guarded
+    visible: Guard it
     timeout: 60000
 
 # Arm, signed by the wallet, then the sale, with no button.
@@ -50,7 +54,7 @@ name: wallet
     visible: Created the coin
     timeout: 60000
 - tapOn: Next
-- tapOn: Arm
+- longPressOn: Hold to arm
 - extendedWaitUntil:
     visible: "SIGN TRANSACTION\\(S\\)"
     timeout: 30000
@@ -88,14 +92,14 @@ name: wallet
     text: AUTHORIZE
     retryTapIfNoChange: true
 - extendedWaitUntil:
-    visible: Not guarded
+    visible: Guard it
     timeout: 60000
 - tapOn: "Guard [A-Z]+"
 - extendedWaitUntil:
     visible: Created the coin
     timeout: 60000
 - tapOn: Next
-- tapOn: Arm
+- longPressOn: Hold to arm
 - extendedWaitUntil:
     visible: "SIGN TRANSACTION\\(S\\)"
     timeout: 30000

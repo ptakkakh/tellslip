@@ -13,8 +13,12 @@ name: market
       notifications: deny
 # The welcome shows once, on the first start.
 - extendedWaitUntil:
-    visible: Look around first
+    visible: Skip
     timeout: 30000
+- tapOn: Skip
+- extendedWaitUntil:
+    visible: Look around first
+    timeout: 10000
 - assertVisible: "Can sell only what you armed, only after the wallets you watch start dumping, paying only you."
 - takeScreenshot: welcome
 - tapOn: Try it on devnet
@@ -40,7 +44,7 @@ name: market
 
 # Home: the coin sits in the bags list, not guarded yet.
 - extendedWaitUntil:
-    visible: Not guarded
+    visible: Guard it
     timeout: 30000
 - takeScreenshot: home-bought
 - tapOn: "Guard [A-Z]+"
@@ -58,7 +62,7 @@ name: market
 - tapOn: Next
 - assertVisible: What you will see in your wallet
 - takeScreenshot: market-consent
-- tapOn: Arm
+- longPressOn: Hold to arm
 
 # After the first arm: the notification primer, then the system dialog.
 - extendedWaitUntil:
@@ -78,7 +82,7 @@ name: market
     visible: You are out
     timeout: 600000
 - assertVisible: If you had held
-- assertVisible: Kept
+- assertVisible: Kept by leaving
 - assertVisible: From the trigger
 - takeScreenshot: market-receipt
 - tapOn: Done
@@ -86,5 +90,5 @@ name: market
     visible: Nothing armed
     timeout: 30000
 - scrollUntilVisible:
-    element: Receipts
+    element: Slips
 - takeScreenshot: home-receipts
