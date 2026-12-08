@@ -167,7 +167,7 @@ export const Section = ({ title, action, onAction }: { title: string; action?: s
   </View>
 )
 
-/** A line in a list: an icon, a title and detail, and a chevron when it opens something. */
+/** A line in a list: an icon in the same column as a token's, a title and detail, a chevron when it opens something. */
 export function ListRow(p: { icon?: IconName; title: string; detail?: string; value?: ReactNode; onPress?: () => void; tint?: string }) {
   const inner = (
     <>
@@ -455,9 +455,9 @@ export const s = StyleSheet.create({
   section: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', paddingTop: space.s },
   sectionTitle: { fontFamily: font.bodyBold, color: color.muted },
   sectionAction: { fontFamily: font.bodyBold, color: color.brand },
-  listRow: { flexDirection: 'row', alignItems: 'center', gap: space.m, paddingVertical: space.m - 2, minHeight: 56 },
+  listRow: { flexDirection: 'row', alignItems: 'center', gap: space.m - 4, paddingVertical: space.m - 4, minHeight: 62 },
   listPressed: { opacity: 0.7 },
-  listIcon: { width: 36, height: 36, borderRadius: radius.s, backgroundColor: color.raised, alignItems: 'center', justifyContent: 'center' },
+  listIcon: { width: 38, height: 38, borderRadius: radius.s, backgroundColor: color.raised, alignItems: 'center', justifyContent: 'center' },
   badgeText: { fontFamily: font.bodyBold, fontSize: 12.5 },
   disc: { alignItems: 'center', justifyContent: 'center' },
   discText: { fontFamily: font.head, fontSize: 15, color: color.text },

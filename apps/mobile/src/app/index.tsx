@@ -19,8 +19,8 @@ import {
   ActionBar,
   Block,
   Button,
-  Card,
   Enter,
+  Card,
   IconButton,
   Island,
   ListRow,
@@ -105,7 +105,12 @@ export default function Bags() {
           />
 
           <View>
-            <Section title={connected ? 'Tokens in your wallet' : 'Tokens on this phone'} />
+            <Section
+              title={connected ? 'Tokens in your wallet' : 'Tokens on this phone'}
+              action={connected ? undefined : 'Connect wallet'}
+              onAction={() => void wallet.connect().catch(() => {})}
+            />
+            {!connected ? <Small style={st.caption}>Until you connect, practice coins go to a key kept on this phone.</Small> : null}
             {loading ? (
               <>
                 <SkeletonRow />
@@ -116,16 +121,18 @@ export default function Bags() {
               const sym = symbolOf(b.mint)
               const kind = practiceMints().includes(b.mint) ? 'practice' : practiceQuotes().includes(b.mint) ? 'sol' : 'other'
               const name = kind === 'practice' ? 'Practice coin' : kind === 'sol' ? 'Practice SOL' : short(b.mint)
+              // Two coins of one name are told apart by their mint.
+              const twin = tokens.filter((t) => symbolOf(t.mint) === sym).length > 1
+              const sub = kind === 'sol' ? 'SOL on devnet' : kind === 'practice' ? 'PRAC on devnet' : 'Token'
               const g = byMint.get(b.mint)
-              const practice = practiceMints().includes(b.mint)
-              const paid = practiceQuotes().includes(b.mint)
+              const practice = kind === 'practice'
               const status = g
                 ? g.guard.status === STATUS_TRIPPED
                   ? { text: 'Selling', tint: color.tripped }
                   : { text: 'Guarded', tint: color.armed }
                 : practice
                   ? { text: 'Not guarded', tint: color.muted }
-                  : paid
+                  : kind === 'sol'
                     ? { text: 'Paid out by your guards', tint: color.muted }
                     : { text: 'Guards open with mainnet', tint: color.muted }
               const open = g
@@ -139,7 +146,7 @@ export default function Bags() {
                     <TokenIcon kind={kind} symbol={sym} mint={b.mint} />
                     <View style={{ flex: 1, gap: 2 }}>
                       <Strong numberOfLines={1}>{name}</Strong>
-                      <Small numberOfLines={1}>{kind === 'sol' ? 'SOL on devnet' : kind === 'practice' ? 'PRAC on devnet' : 'Token'}</Small>
+                      <Small numberOfLines={1}>{twin && kind !== 'other' ? `${sub}, ${short(b.mint)}` : sub}</Small>
                     </View>
                     <View style={st.right}>
                       <Strong>{units(b.amount, b.decimals)}</Strong>
@@ -153,9 +160,6 @@ export default function Bags() {
             })}
             {owner && !loading && !tokens.length ? (
               <Small style={st.empty}>{bags.error ? 'Could not read your tokens. Pull down to try again.' : 'No tokens here yet.'}</Small>
-            ) : null}
-            {!connected ? (
-              <ListRow icon="account-balance-wallet" title="Connect wallet" detail="Until then, practice coins go to a key kept on this phone." onPress={() => void wallet.connect().catch(() => {})} />
             ) : null}
           </View>
 
@@ -183,7 +187,10 @@ export default function Bags() {
             </View>
           )}
 
-          <ListRow icon="help-outline" title="How Tellslip works" detail="The trigger, the floor, what it can never do" onPress={() => router.push('/how')} />
+          <View>
+            <Section title="About" />
+            <ListRow icon="help-outline" title="How Tellslip works" detail="The trigger, the floor, what it can never do" onPress={() => router.push('/how')} />
+          </View>
         </Sheet>
       </ScrollView>
     </SafeAreaView>
@@ -198,5 +205,6 @@ const st = StyleSheet.create({
   tokenPressed: { opacity: 0.7 },
   right: { alignItems: 'flex-end', gap: 2, maxWidth: '48%' },
   empty: { paddingVertical: space.m },
+  caption: { paddingTop: space.xs, paddingBottom: space.xs },
   hint: { borderWidth: 1, borderColor: color.line, borderStyle: 'dashed', backgroundColor: 'transparent' },
 })

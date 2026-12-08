@@ -34,7 +34,11 @@ state first, one decision per screen, nothing decorative.
 - Tokens show their own icon: the logo when there is one, the practice coin's
   target and SOL's mark for practice, else a disc coloured by the mint. Never
   letters on a grey tile. A row names the token and its symbol; the mint stays
-  on the guard screen.
+  on the guard screen, except to tell apart two coins of one name.
+- The sheet's order: the action bar, then the tokens (with "Connect wallet" in
+  their heading while none is connected), the practice hint while nothing is
+  armed, the receipts, and "How Tellslip works" under About. Icons and text in
+  every list sit in the same two columns.
 - Icons: Material Symbols, one style, only where they mean an action or a state.
   No emoji anywhere in the interface.
 - Haptics: confirm when a guard is armed, a distinct pattern when a receipt
