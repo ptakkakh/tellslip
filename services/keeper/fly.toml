@@ -1,6 +1,6 @@
 # fly deploy --config services/keeper/fly.toml --dockerfile services/keeper/Dockerfile
 # Devnet only for now. Secrets: fly secrets set KEEPER_KEYPAIR=... RPC_URL=...
-# KEEPER_HOOK_SECRET=... PRACTICE_SECRET=... PRACTICE_PAYER=...
+# KEEPER_HOOK_SECRET=... PRACTICE_SECRET=... PRACTICE_PAYER=... MARKET_COINS=...
 app = "tellslip-keeper-devnet"
 primary_region = "fra"
 
@@ -11,6 +11,9 @@ primary_region = "fra"
   CLUSTER = "devnet"
   TICK_MS = "1500"
   PORT = "8080"
+  # The devnet market: seconds from arming a guard to its coin's insiders dumping.
+  MARKET_DELAY_MIN_S = "60"
+  MARKET_DELAY_MAX_S = "300"
 
 [[services]]
   internal_port = 8080

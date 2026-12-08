@@ -210,7 +210,7 @@ describe('practice forwarding', () => {
     mockFetch(() => ok({ mint: 'M' }));
     const day = Math.floor(Date.now() / 86_400_000);
     await e.STATE.put(`day:lease:${INSTALL}:${day}`, '10');
-    expect(await (await lease(e, OWNER)).json()).toEqual({ error: 'Practice limit for today reached' });
+    expect(await (await lease(e, OWNER)).json()).toEqual({ error: 'Limit for today reached' });
   });
 
   it('dumps the start stage when the body is not JSON', async () => {

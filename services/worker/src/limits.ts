@@ -1,7 +1,7 @@
 import type { Env } from './env';
 import { HttpError } from './http';
 
-const BINDING = { cg: 'RATE_CG', rpc: 'RATE_RPC', auth: 'RATE_AUTH', practice: 'RATE_PRACTICE' } as const;
+const BINDING = { cg: 'RATE_CG', rpc: 'RATE_RPC', auth: 'RATE_AUTH', practice: 'RATE_PRACTICE', sheet: 'RATE_SHEET' } as const;
 export type Bucket = keyof typeof BINDING;
 
 /**

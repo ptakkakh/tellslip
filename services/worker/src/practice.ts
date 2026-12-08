@@ -4,15 +4,15 @@
 import type { Env } from './env';
 import { HttpError, json, readJson } from './http';
 
-const BASE58 = /^[1-9A-HJ-NP-Za-km-z]{32,44}$/;
+export const BASE58 = /^[1-9A-HJ-NP-Za-km-z]{32,44}$/;
 /** Practice guards one install may start per day. */
 export const LEASES_PER_DAY = 10;
 
 /** Counts one use for today; the returned function gives it back. */
-async function daily(env: Env, install: string, bucket: string, max: number, now = Date.now()): Promise<() => Promise<void>> {
+export async function daily(env: Env, install: string, bucket: string, max: number, now = Date.now()): Promise<() => Promise<void>> {
   const key = `day:${bucket}:${install}:${Math.floor(now / 86_400_000)}`;
   const n = Number((await env.STATE.get(key)) ?? '0');
-  if (n >= max) throw new HttpError(429, 'Practice limit for today reached');
+  if (n >= max) throw new HttpError(429, 'Limit for today reached');
   await env.STATE.put(key, String(n + 1), { expirationTtl: 2 * 86_400 });
   return () => env.STATE.put(key, String(n), { expirationTtl: 2 * 86_400 });
 }
@@ -27,7 +27,7 @@ export const WAKE_WAITS_MS = [1_500, 3_000, 4_500];
 const WAKING = new Set([502, 503, 504]);
 const pause = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
-async function forward(env: Env, path: string, body: object): Promise<Response> {
+export async function forward(env: Env, path: string, body: object): Promise<Response> {
   if (!env.PRACTICE_URL || !env.PRACTICE_SECRET) throw new HttpError(503, 'Practice is not available');
   let res: Response | null = null;
   for (let i = 0; ; i++) {
