@@ -25,6 +25,7 @@ import {
   Display,
   Enter,
   Hero,
+  HeroSkeleton,
   IconButton,
   ListRow,
   Press,
@@ -87,15 +88,15 @@ export default function Home() {
           <RefreshControl
             refreshing={bags.isRefetching || guards.isRefetching}
             onRefresh={() => void Promise.all([bags.refetch(), guards.refetch()])}
-            tintColor={color.brand}
-            colors={[color.inkOnBrand]}
-            progressBackgroundColor={color.brand}
+            tintColor={color.text}
+            colors={[color.text]}
+            progressBackgroundColor={color.raised}
           />
         }
       >
         {firstLoad ? (
           <View style={st.hero}>
-            <SkeletonRow />
+            <HeroSkeleton />
           </View>
         ) : bar ? (
           <View style={st.hero}>
@@ -151,7 +152,7 @@ export default function Home() {
                 : { text: 'Guarded', tint: color.armed }
               : kind === 'sol'
                 ? { text: 'Test funds', tint: color.muted }
-                : { text: 'Guard it', tint: color.brand }
+                : { text: 'Guard it', tint: color.text }
             const open = g
               ? () => router.push({ pathname: '/guard/[address]', params: { address: g.address } })
               : kind === 'other'

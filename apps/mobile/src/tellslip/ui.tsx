@@ -1,8 +1,8 @@
 import MaterialIcons from '@expo/vector-icons/MaterialIcons'
-import { type ComponentProps, type ReactNode, useEffect, useState, useSyncExternalStore } from 'react'
+import { type ComponentProps, type ReactNode, useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { ActivityIndicator, Pressable, type StyleProp, StyleSheet, Text, type TextStyle, View, type ViewStyle } from 'react-native'
 import Animated, {
-  FadeIn,
+  Easing,
   FadeInDown,
   FadeInUp,
   FadeOutUp,
@@ -17,6 +17,7 @@ import Svg, { Circle, Ellipse, G, Path, Rect } from 'react-native-svg'
 
 import { Glyph, Wordmark } from './brand'
 import { dismissNotice, notices, subscribeNotices } from './notice'
+import { haptic } from './notify'
 import { color, font, motion, radius, space } from './theme'
 
 type T = { children: ReactNode; style?: StyleProp<TextStyle>; selectable?: boolean; numberOfLines?: number }
@@ -352,6 +353,15 @@ export function Skeleton({ width, height = 12, round = false }: { width: number 
   return <Animated.View style={[s.skeleton, { width, height, borderRadius: round ? height / 2 : 6 }, anim]} />
 }
 
+/** The home screen's top while the guards load: the number, its sentence, the bar. */
+export const HeroSkeleton = () => (
+  <View accessibilityLabel="Loading" style={{ gap: space.m }}>
+    <Skeleton width="62%" height={44} />
+    <Skeleton width="85%" height={14} />
+    <Skeleton width="100%" height={8} round />
+  </View>
+)
+
 /** A list row while its data loads: a tile and two lines. */
 export const SkeletonRow = () => (
   <View style={s.tokenRow}>
@@ -387,6 +397,91 @@ export function ActionBar({ actions }: { actions: Action[] }) {
 }
 
 export const Divider = () => <View style={s.divider} />
+
+/**
+ * The one button you hold instead of tap, for the step that hands over a
+ * token: amber fills it over 1.2 s with a tick every 150 ms, and letting go
+ * early empties it. A screen reader's activate arms it at once.
+ */
+export function HoldButton({ label, busyLabel, busy = false, onDone, ms = 1200 }: { label: string; busyLabel: string; busy?: boolean; onDone: () => void; ms?: number }) {
+  const v = useSharedValue(0)
+  const [w, setW] = useState(0)
+  const fired = useRef(false)
+  const t = useRef<{ end?: ReturnType<typeof setTimeout>; tick?: ReturnType<typeof setInterval> }>({})
+  const stop = () => {
+    clearTimeout(t.current.end)
+    clearInterval(t.current.tick)
+  }
+  useEffect(() => stop, [])
+  useEffect(() => {
+    if (busy) return
+    fired.current = false
+    v.set(withTiming(0, { duration: motion.base }))
+  }, [busy, v])
+  const fire = () => {
+    stop()
+    fired.current = true
+    v.set(1)
+    onDone()
+  }
+  const start = () => {
+    if (busy || fired.current) return
+    v.set(withTiming(1, { duration: ms, easing: Easing.linear }))
+    t.current.tick = setInterval(() => void haptic.tick(), 150)
+    t.current.end = setTimeout(fire, ms)
+  }
+  const cancel = () => {
+    if (fired.current) return
+    stop()
+    v.set(withTiming(0, { duration: motion.base }))
+  }
+  const anim = useAnimatedStyle(() => ({ width: `${v.value * 100}%` }))
+  const text = busy ? busyLabel : label
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      accessibilityHint="Hold to confirm"
+      accessibilityState={{ busy }}
+      accessibilityActions={[{ name: 'activate' }]}
+      onAccessibilityAction={() => !busy && fire()}
+      onPressIn={start}
+      onPressOut={cancel}
+      onLayout={(e) => setW(e.nativeEvent.layout.width)}
+      style={s.hold}
+    >
+      <Text style={s.holdText}>{text}</Text>
+      <Animated.View style={[s.holdFill, anim]}>
+        <View style={[s.holdInner, { width: w }]}>
+          {busy ? <ActivityIndicator color={color.inkOnBrand} /> : null}
+          <Text style={[s.holdText, { color: color.inkOnBrand }]}>{text}</Text>
+        </View>
+      </Animated.View>
+    </Pressable>
+  )
+}
+
+export type Part = { label: string; share: number; tint: string }
+
+/** Who holds a coin, as one thick bar split by share, with a line per part under it. */
+export function SupplyBar({ parts }: { parts: Part[] }) {
+  return (
+    <View style={{ gap: space.s + 2 }}>
+      <View style={s.supply}>
+        {parts.map((p) => (
+          <View key={p.label} style={{ flex: Math.max(p.share, 0.001), backgroundColor: p.tint }} />
+        ))}
+      </View>
+      {parts.map((p) => (
+        <View key={p.label} style={s.part}>
+          <View style={[s.partKey, { backgroundColor: p.tint }]} />
+          <Body style={{ flex: 1, color: color.text2 }}>{p.label}</Body>
+          <Text style={s.partShare}>{`${Math.round(p.share * 100)}%`}</Text>
+        </View>
+      ))}
+    </View>
+  )
+}
 
 /** The home screen's top: the mark on its tile, the wordmark, the cluster while it is not mainnet, one action. */
 export function AppHeader({ cluster, trailing }: { cluster?: string; trailing?: ReactNode }) {
@@ -454,73 +549,6 @@ export function TimeBar({ fill, tone, left, right }: { fill: number; tone: Tone;
   )
 }
 
-/**
- * The orange block at the top of a screen: its bar, a label, one big number
- * with its unit and plain facts under it. Red while a guard sells.
- */
-export function Block(p: { bar: ReactNode; label?: string; amount?: string; unit?: string; facts?: string[]; selling?: boolean; children?: ReactNode }) {
-  return (
-    <View style={[s.block, p.selling && s.blockSelling]}>
-      <View style={s.blockBar}>{p.bar}</View>
-      {p.label ? <Small style={s.blockLabel}>{p.label}</Small> : null}
-      {p.amount ? (
-        <View style={s.amountLine}>
-          <Text style={s.blockAmount}>{p.amount}</Text>
-          <Text style={s.blockUnit}>{p.unit}</Text>
-        </View>
-      ) : null}
-      {p.facts ? (
-        <View accessibilityLiveRegion="polite" style={s.facts}>
-          {p.facts.map((f, i) => (
-            <View key={f} style={s.fact}>
-              {i > 0 ? <View style={s.factRule} /> : null}
-              <Small style={s.factText}>{f}</Small>
-            </View>
-          ))}
-        </View>
-      ) : null}
-      {p.children}
-    </View>
-  )
-}
-
-/** Big words in ink on the block, for a screen that has no number to show. */
-export const BlockText = ({ title, lead }: { title: string; lead?: string }) => (
-  <View style={s.blockText}>
-    <Text style={s.blockTitle}>{title}</Text>
-    {lead ? <Text style={s.blockLead}>{lead}</Text> : null}
-  </View>
-)
-
-/** The dark sheet that slides over the block. */
-export const Sheet = ({ children, bottom = 0 }: { children: ReactNode; bottom?: number }) => (
-  <View style={[s.sheet, { paddingBottom: space.l + bottom }]}>{children}</View>
-)
-
-/**
- * The bar on the orange block: a dark island across the top, the way a
- * phone's camera cut-out holds live state. The mark (or a back arrow), the name, the
- * cluster while it is not mainnet, and one action at the right end.
- */
-export function Island(p: { title: string; cluster?: string; leading?: ReactNode; trailing?: ReactNode }) {
-  const reduce = useReducedMotion()
-  return (
-    <View style={s.islandRow}>
-      <Animated.View entering={reduce ? undefined : FadeIn.duration(180)} style={[s.island, !p.leading && s.islandMarkStart, !p.trailing && s.islandEnd]}>
-        {p.leading ?? <Glyph size={22} color={color.brand} />}
-        <Text style={s.islandTitle}>{p.title}</Text>
-        {p.cluster ? (
-          <>
-            <View style={s.islandRule} />
-            <Text style={s.islandCluster}>{p.cluster}</Text>
-          </>
-        ) : null}
-        {p.trailing}
-      </Animated.View>
-    </View>
-  )
-}
-
 /** Notices drop in at the top, clear of the buttons, and leave by themselves; a tap closes one. */
 export function Notices() {
   const list = useSyncExternalStore(subscribeNotices, notices)
@@ -530,7 +558,7 @@ export function Notices() {
       {list.map((n) => (
         <Animated.View key={n.id} entering={FadeInUp.duration(220)} exiting={FadeOutUp.duration(180)}>
           <Pressable accessibilityRole="alert" onPress={() => dismissNotice(n.id)} style={s.notice}>
-            <Icon name={n.tone === 'error' ? 'error-outline' : n.tone === 'safe' ? 'check-circle-outline' : 'info-outline'} size={22} tint={n.tone === 'error' ? color.tripped : n.tone === 'safe' ? color.safe : color.brand} />
+            <Icon name={n.tone === 'error' ? 'error-outline' : n.tone === 'safe' ? 'check-circle-outline' : 'info-outline'} size={22} tint={n.tone === 'error' ? color.tripped : n.tone === 'safe' ? color.safe : color.text2} />
             <View style={{ flex: 1, gap: 2 }}>
               <Text style={s.noticeTitle}>{n.title}</Text>
               {n.body ? <Small style={{ color: color.text2 }}>{n.body}</Small> : null}
@@ -571,7 +599,7 @@ export const s = StyleSheet.create({
   rowValue: { flex: 1 },
   section: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', paddingTop: space.s },
   sectionTitle: { fontFamily: font.bodyBold, fontSize: 16, lineHeight: 22, color: color.text },
-  sectionAction: { fontFamily: font.bodyBold, fontSize: 14, color: color.brand },
+  sectionAction: { fontFamily: font.bodyBold, fontSize: 14, color: color.text2 },
   listRow: { flexDirection: 'row', alignItems: 'center', gap: space.m - 4, paddingVertical: space.m - 4, minHeight: 62 },
   listPressed: { opacity: 0.7 },
   listIcon: { width: 38, height: 38, borderRadius: radius.s, backgroundColor: color.raised, alignItems: 'center', justifyContent: 'center' },
@@ -581,10 +609,18 @@ export const s = StyleSheet.create({
   tokenRow: { flexDirection: 'row', alignItems: 'center', gap: space.m - 4, paddingVertical: space.m - 4 },
   steps: { flexDirection: 'row', gap: 6 },
   stepBar: { flex: 1, height: 3, borderRadius: 2, backgroundColor: color.line },
-  stepOn: { backgroundColor: color.brand },
-  meter: { height: 4, borderRadius: 2, backgroundColor: color.line, overflow: 'hidden' },
-  meterFill: { height: 4, borderRadius: 2 },
-  skeleton: { backgroundColor: color.raised },
+  stepOn: { backgroundColor: color.text },
+  meter: { height: 6, borderRadius: 3, backgroundColor: color.surface, overflow: 'hidden' },
+  meterFill: { height: 6, borderRadius: 3 },
+  skeleton: { backgroundColor: color.surface },
+  hold: { height: 56, borderRadius: radius.m, backgroundColor: color.raised, overflow: 'hidden', alignItems: 'center', justifyContent: 'center' },
+  holdText: { fontFamily: font.bodyBold, fontSize: 16, color: color.text },
+  holdFill: { position: 'absolute', left: 0, top: 0, bottom: 0, overflow: 'hidden', backgroundColor: color.armed },
+  holdInner: { height: '100%', flexDirection: 'row', gap: space.s, alignItems: 'center', justifyContent: 'center' },
+  supply: { flexDirection: 'row', height: 14, borderRadius: 7, overflow: 'hidden', gap: 3 },
+  part: { flexDirection: 'row', alignItems: 'center', gap: space.s + 2 },
+  partKey: { width: 10, height: 10, borderRadius: 3 },
+  partShare: { fontFamily: font.bodyBold, fontSize: 15, color: color.text, fontVariant: ['tabular-nums'] },
   actionBar: { flexDirection: 'row', gap: space.s },
   action: { flex: 1, alignItems: 'center', gap: 7 },
   actionPressed: { opacity: 0.8 },
@@ -606,47 +642,8 @@ export const s = StyleSheet.create({
   short: { minHeight: 44 },
   numbered: { flexDirection: 'row', gap: space.m - 4, alignItems: 'flex-start', paddingVertical: space.m - 4 },
   numberedRule: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: color.line },
-  numeral: { width: 26, paddingTop: 1, fontFamily: font.head, fontSize: 15, color: color.brand, fontVariant: ['tabular-nums'] },
-  block: { backgroundColor: color.brand, paddingHorizontal: space.m, paddingBottom: space.xl + space.s },
-  blockSelling: { backgroundColor: color.tripped },
-  blockBar: { flexDirection: 'row', alignItems: 'center', gap: space.s, paddingVertical: space.xs },
-  blockLabel: { marginTop: space.l, color: color.inkOnBrand, opacity: 0.7, fontFamily: font.bodyBold },
+  numeral: { width: 26, paddingTop: 1, fontFamily: font.head, fontSize: 15, color: color.text2, fontVariant: ['tabular-nums'] },
   amountLine: { flexDirection: 'row', alignItems: 'baseline', gap: space.s },
-  blockAmount: { fontFamily: font.amount, fontSize: 44, lineHeight: 52, color: color.inkOnBrand, letterSpacing: -1.4, fontVariant: ['tabular-nums'] },
-  blockUnit: { fontFamily: font.bodyBold, fontSize: 18, color: color.inkOnBrand },
-  facts: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', marginTop: space.xs },
-  fact: { flexDirection: 'row', alignItems: 'center' },
-  factRule: { width: 1, height: 12, backgroundColor: color.inkOnBrand, opacity: 0.35, marginHorizontal: space.s + 2 },
-  factText: { color: color.inkOnBrand, fontFamily: font.bodyMedium, fontSize: 14 },
-  sheet: {
-    flex: 1,
-    marginTop: -space.l,
-    backgroundColor: color.bg,
-    borderTopLeftRadius: radius.sheet,
-    borderTopRightRadius: radius.sheet,
-    paddingHorizontal: space.m,
-    paddingTop: space.m + 2,
-    gap: space.l,
-  },
-  blockText: { marginTop: space.xl, gap: space.s },
-  blockTitle: { fontFamily: font.head, fontSize: 32, lineHeight: 38, letterSpacing: -0.9, color: color.inkOnBrand },
-  blockLead: { fontFamily: font.bodyMedium, fontSize: 16, lineHeight: 23, color: color.inkOnBrand, opacity: 0.78 },
-  islandRow: { flex: 1 },
-  island: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: space.s + 2,
-    minHeight: 52,
-    borderRadius: 26,
-    backgroundColor: color.bg,
-    paddingLeft: space.xs,
-    paddingRight: space.xs,
-  },
-  islandMarkStart: { paddingLeft: space.m },
-  islandEnd: { paddingRight: space.m + 2 },
-  islandTitle: { flex: 1, fontFamily: font.head, fontSize: 17, color: color.text, letterSpacing: -0.3 },
-  islandRule: { width: 1, height: 14, backgroundColor: color.line },
-  islandCluster: { fontFamily: font.bodyBold, fontSize: 13, color: color.brand },
   notices: { position: 'absolute', left: space.m, right: space.m, gap: space.s },
   notice: {
     flexDirection: 'row',

@@ -6,7 +6,7 @@ import { SafeAreaView } from 'react-native-safe-area-context'
 
 import { TRUST } from '@/tellslip/format'
 import { color, font, space } from '@/tellslip/theme'
-import { Body, Icon, IconButton, Muted, Numbered, Row, Section, Title } from '@/tellslip/ui'
+import { Body, Display, Icon, Muted, Numbered, Row, Section, TopBar } from '@/tellslip/ui'
 
 const STEPS = [
   { title: 'Arm', text: 'Pick an amount of a token you hold. Your wallet approves that amount to the Tellslip program for 30 days, and nothing else.' },
@@ -23,11 +23,9 @@ const PROMISES = [
 export default function How() {
   return (
     <SafeAreaView style={st.screen} edges={['top', 'bottom']}>
-      <View style={st.bar}>
-        <IconButton name="arrow-back" label="Back" onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))} />
-        <Title>How Tellslip works</Title>
-      </View>
+      <TopBar onBack={() => (router.canGoBack() ? router.back() : router.replace('/'))} />
       <ScrollView contentContainerStyle={st.body}>
+        <Display>How Tellslip works</Display>
         <Numbered items={STEPS} />
 
         <View>
@@ -75,7 +73,6 @@ export default function How() {
 
 const st = StyleSheet.create({
   screen: { flex: 1, backgroundColor: color.bg },
-  bar: { flexDirection: 'row', alignItems: 'center', gap: space.m, paddingHorizontal: space.m, paddingVertical: space.s },
-  body: { paddingHorizontal: space.m, paddingTop: space.s, paddingBottom: space.xl, gap: space.l },
+  body: { paddingHorizontal: space.l - 4, paddingTop: space.s, paddingBottom: space.xl, gap: space.l },
   promise: { flexDirection: 'row', gap: space.s, alignItems: 'flex-start', paddingTop: space.s },
 })

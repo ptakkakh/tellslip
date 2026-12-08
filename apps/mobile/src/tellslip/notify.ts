@@ -92,9 +92,22 @@ export function routeFor(response: Notifications.NotificationResponse): string |
 
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms))
 
-/** Haptics: one confirm when armed, two strong taps when a receipt arrives, a reject when a transaction is refused. */
+/**
+ * Haptics from docs/design.md: a tick while a hold fills, one confirm when
+ * armed, a warning once a trigger nears, a reject and a heavy tap when it
+ * trips, a light tap per printed line of a slip and a firmer one for its
+ * stamp, two strong taps when a receipt arrives, a reject when refused.
+ */
 export const haptic = {
+  tick: () => Haptics.selectionAsync(),
   armed: () => Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success),
+  near: () => Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning),
+  tripped: async () => {
+    await Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error)
+    await Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Heavy)
+  },
+  line: () => Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light),
+  stamp: () => Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium),
   receipt: async () => {
     await Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Heavy)
     await wait(120)

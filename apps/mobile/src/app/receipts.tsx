@@ -1,37 +1,49 @@
-// Every receipt this phone has shown, newest first. Each opens in full.
+// Every slip this phone has shown, newest first, as a small stack of paper.
+// Each opens in full.
 import { router } from 'expo-router'
-import { ScrollView, StyleSheet, View } from 'react-native'
+import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 
 import { units, when } from '@/tellslip/format'
+import { Teeth } from '@/tellslip/slip'
 import { receipts } from '@/tellslip/storage'
-import { color, space } from '@/tellslip/theme'
-import { Divider, Enter, IconButton, ListRow, Muted, Title } from '@/tellslip/ui'
+import { color, font, space } from '@/tellslip/theme'
+import { Body, Display, Enter, Press, TopBar } from '@/tellslip/ui'
+
+// A slip in a pile never sits quite straight.
+const TILT = ['-1.2deg', '0.8deg', '-0.4deg', '1.1deg']
 
 export default function Receipts() {
   const history = receipts()
   return (
     <SafeAreaView style={st.screen} edges={['top', 'bottom']}>
-      <View style={st.bar}>
-        <IconButton name="arrow-back" label="Back" onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))} />
-        <Title>Receipts</Title>
-      </View>
+      <TopBar onBack={() => (router.canGoBack() ? router.back() : router.replace('/'))} />
       <ScrollView contentContainerStyle={st.body}>
+        <Display>Slips</Display>
         {history.length ? (
-          history.map((r, i) => (
-            <Enter key={`${r.at}-${r.sale}`} index={i}>
-              {i > 0 ? <Divider /> : null}
-              <ListRow
-                icon="receipt-long"
-                tint={color.safe}
-                title={`${units(BigInt(r.proceeds), 9, 4)} ${r.cluster === 'devnet' ? 'practice SOL' : 'SOL'}`}
-                detail={`For ${units(BigInt(r.amount), 6, 0)} ${r.symbol ?? 'PRAC'}, ${when(r.at)}`}
-                onPress={() => router.push({ pathname: '/receipt', params: { ...r, at: String(r.at) } })}
-              />
-            </Enter>
-          ))
+          <View style={st.pile}>
+            {history.map((r, i) => (
+              <Enter key={`${r.at}-${r.sale}`} index={i}>
+                <Press
+                  label={`Slip for ${r.symbol ?? 'PRAC'}, ${when(r.at)}`}
+                  onPress={() => router.push({ pathname: '/receipt', params: { ...r, at: String(r.at) } })}
+                  style={[st.slip, { transform: [{ rotate: TILT[i % TILT.length] }] }]}
+                >
+                  <View style={st.paper}>
+                    <View style={st.row}>
+                      <Text style={st.amount}>{units(BigInt(r.proceeds), 9, 4)}</Text>
+                      <Text style={st.stamp}>SOLD</Text>
+                    </View>
+                    <Text style={st.detail}>{`${r.cluster === 'devnet' ? 'practice SOL' : 'SOL'} for ${units(BigInt(r.amount), 6, 0)} ${r.symbol ?? 'PRAC'}`}</Text>
+                    <Text style={st.date}>{when(r.at)}</Text>
+                  </View>
+                  <Teeth down />
+                </Press>
+              </Enter>
+            ))}
+          </View>
         ) : (
-          <Muted>When a guard sells, its receipt stays here: what it sold, what it paid, and what holding would give.</Muted>
+          <Body style={st.empty}>When a guard sells, its slip stays here: what it sold, what it paid, and what holding would give.</Body>
         )}
       </ScrollView>
     </SafeAreaView>
@@ -40,6 +52,14 @@ export default function Receipts() {
 
 const st = StyleSheet.create({
   screen: { flex: 1, backgroundColor: color.bg },
-  bar: { flexDirection: 'row', alignItems: 'center', gap: space.m, paddingHorizontal: space.m, paddingVertical: space.s },
-  body: { paddingHorizontal: space.m, paddingTop: space.s, paddingBottom: space.xl },
+  body: { paddingHorizontal: space.l - 4, paddingTop: space.s, paddingBottom: space.xl, gap: space.l },
+  pile: { gap: space.m },
+  slip: { shadowColor: '#000', shadowOpacity: 0.3, shadowRadius: 10, shadowOffset: { width: 0, height: 6 }, elevation: 4 },
+  paper: { backgroundColor: color.paper, borderTopLeftRadius: 4, borderTopRightRadius: 4, paddingHorizontal: space.m + 2, paddingTop: space.m, paddingBottom: space.s, gap: 2 },
+  row: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  amount: { fontFamily: font.amount, fontSize: 26, lineHeight: 32, color: color.ink, fontVariant: ['tabular-nums'] },
+  stamp: { fontFamily: font.head, fontSize: 12, letterSpacing: 1, color: color.stamp, borderWidth: 2, borderColor: color.stamp, borderRadius: 6, paddingHorizontal: 7, paddingVertical: 1, transform: [{ rotate: '-6deg' }] },
+  detail: { fontFamily: font.bodyMedium, fontSize: 14, color: color.ink2 },
+  date: { fontFamily: font.body, fontSize: 13, color: color.ink2, marginTop: space.xs },
+  empty: { color: color.text2 },
 })

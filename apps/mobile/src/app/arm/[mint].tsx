@@ -1,7 +1,8 @@
-// Guard a token you hold: who we would watch (found in the pool's chain
-// history), what your wallet will show, then arming, signed by the wallet or
-// the key on this phone. A token the program would refuse says why.
-import { type Address, address } from '@solana/kit'
+// Guard a token you hold. First look: who holds it and who we would watch
+// (found in the pool's chain history). Then what your wallet will show, and
+// arming by holding the button, signed by the wallet or the key on this
+// phone. A token the program would refuse says why.
+import { type Address, address, getBase64Encoder } from '@solana/kit'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { CLASS_INSIDER, findGuardPda } from '@tellslip/sdk'
 import { router, useLocalSearchParams } from 'expo-router'
@@ -10,12 +11,14 @@ import { ScrollView, StyleSheet, View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 
 import { TRUST, short, units } from '@/tellslip/format'
-import { useBags, useOwner } from '@/tellslip/hooks'
+import { CLUSTER, useBags, useOwner } from '@/tellslip/hooks'
 import { type Sheet, type SheetWallet, arm, nameOf, sheetFor } from '@/tellslip/market'
 import { friendly, showNotice } from '@/tellslip/notice'
 import { answerPrimer, haptic, notifyArmed, primerDue } from '@/tellslip/notify'
-import { color, font, space } from '@/tellslip/theme'
-import { Body, Button, Card, ClusterBadge, Divider, Heading, Icon, IconButton, Mark, Mono, Muted, Row, SkeletonRow, Small, Steps, Strong, Title } from '@/tellslip/ui'
+import { rpcFor } from '@/tellslip/rpc'
+import { color, font, radius, space } from '@/tellslip/theme'
+import { Body, Button, Card, Divider, Heading, HoldButton, Icon, Mark, Mono, Muted, Row, Section, Skeleton, SkeletonRow, Small, Steps, Strong, SupplyBar, TopBar } from '@/tellslip/ui'
+import { firstLookLine, holderShares, mintSupply } from '@/tellslip/watch'
 
 type Step = 'sheet' | 'consent' | 'primer'
 const STEP_AT: Record<Step, number> = { sheet: 1, consent: 2, primer: 3 }
@@ -48,6 +51,15 @@ export default function Arm() {
     queryKey: ['sheet', mint, owner],
     queryFn: () => sheetFor(address(mint), owner!),
     enabled: !!owner && !!mint,
+    staleTime: 60_000,
+  })
+  const supply = useQuery({
+    queryKey: ['supply', mint],
+    queryFn: async () => {
+      const { value } = await rpcFor(CLUSTER).getAccountInfo(address(mint), { encoding: 'base64' }).send()
+      return value ? mintSupply(new Uint8Array(getBase64Encoder().encode(value.data[0]))) : 0n
+    },
+    enabled: !!mint,
     staleTime: 60_000,
   })
   const symbol = nameOf(mint) ?? short(mint)
@@ -90,21 +102,18 @@ export default function Arm() {
 
   return (
     <SafeAreaView style={st.screen} edges={['top', 'bottom']}>
-      <View style={st.bar}>
-        <IconButton name="close" label="Close" onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))} />
-        <Title style={{ flex: 1 }}>{`Guard ${symbol}`}</Title>
-        <ClusterBadge label="Devnet" />
-      </View>
+      <TopBar icon="close" label="Close" title={`Guard ${symbol} on devnet`} onBack={() => (router.canGoBack() ? router.back() : router.replace('/'))} />
       <View style={st.steps}>
         <Steps at={STEP_AT[step]} of={3} />
       </View>
       <ScrollView contentContainerStyle={st.body}>
         {step === 'sheet' && (
           <>
-            <Heading>Who we would watch</Heading>
+            <Heading>{`First look at ${symbol}`}</Heading>
             {sheet.isLoading || !owner ? (
               <>
                 <Muted>{"Reading the pool's history on devnet. This takes a few seconds."}</Muted>
+                <Skeleton width="100%" height={14} round />
                 <SkeletonRow />
                 <SkeletonRow />
                 <SkeletonRow />
@@ -117,7 +126,7 @@ export default function Arm() {
                 <Body>{refused}</Body>
               </Card>
             ) : null}
-            {s ? <Watched s={s} /> : null}
+            {s ? <Watched s={s} supply={supply.data} /> : null}
           </>
         )}
         {step === 'consent' && s && (
@@ -125,6 +134,11 @@ export default function Arm() {
             <Heading>What you will see in your wallet</Heading>
             <Body>{`An approval for the Tellslip program to move ${label}, for 30 days.`}</Body>
             {capped ? <Muted>{`That is the most one guard may hold in the beta: 1% of the pool, worth up to 2 practice SOL.`}</Muted> : null}
+            <View style={st.summary}>
+              <Row label="Token" value={label} />
+              <Row label="For" value="30 days, or until you revoke it" />
+              <Row label="Pays to" value={<Mono>{short(s.ownerQuoteAccount)}</Mono>} />
+            </View>
             <View style={st.cols}>
               <Card style={st.col}>
                 <Body style={st.colHead}>Can</Body>
@@ -150,41 +164,60 @@ export default function Arm() {
         )}
         {step === 'primer' && (
           <>
-            <Icon name="notifications-active" size={40} tint={color.brand} />
+            <Icon name="notifications-active" size={40} tint={color.armed} />
             <Heading>See the receipt on your lock screen</Heading>
             <Body>When your guard sells, Tellslip shows what it sold and what it paid, even with the phone locked. No address is shown.</Body>
-            <Card>
+            <View style={st.lock}>
               <View style={st.note}>
-                <Mark size={22} />
-                <Small style={{ flex: 1 }}>Tellslip</Small>
+                <Mark size={20} />
+                <Small style={{ flex: 1, color: color.text2 }}>Tellslip</Small>
                 <Small>now</Small>
               </View>
               <Strong>You are out</Strong>
               <Muted>{`0.94 practice SOL for ${label}. 4 s from the trigger to the sale.`}</Muted>
-            </Card>
+            </View>
             <Small>An example of the receipt.</Small>
           </>
         )}
       </ScrollView>
 
-      {step === 'sheet' && s ? <Button label="Next" disabled={amount === 0n} onPress={() => setStep('consent')} /> : null}
-      {step === 'sheet' && !s && !sheet.isLoading ? <Button label="Back" kind="plain" onPress={() => router.back()} /> : null}
-      {step === 'consent' && <Button label="Arm" busy={busy} onPress={() => void go()} />}
-      {step === 'primer' && (
-        <>
-          <Button label="Allow notifications" onPress={() => void answer(true)} />
-          <Button label="Not now" kind="plain" onPress={() => void answer(false)} />
-        </>
-      )}
+      <View style={st.foot}>
+        {step === 'sheet' && s ? <Button label="Next" disabled={amount === 0n} onPress={() => setStep('consent')} /> : null}
+        {step === 'sheet' && !s && !sheet.isLoading ? <Button label="Back" kind="plain" onPress={() => router.back()} /> : null}
+        {step === 'consent' && <HoldButton label="Hold to arm" busyLabel="Arming" busy={busy} onDone={() => void go()} />}
+        {step === 'primer' && (
+          <>
+            <Button label="Allow notifications" onPress={() => void answer(true)} />
+            <Button label="Not now" kind="plain" onPress={() => void answer(false)} />
+          </>
+        )}
+      </View>
     </SafeAreaView>
   )
 }
 
-function Watched({ s }: { s: Sheet }) {
+function Watched({ s, supply }: { s: Sheet; supply?: bigint }) {
   const { insiders, early, latest } = wallets(s)
   const opened = new Date(s.createdAt * 1000)
+  const h = supply ? holderShares(s.watched, BigInt(s.reserves.base), supply) : null
   return (
     <>
+      {h ? (
+        <View style={{ gap: space.m }}>
+          <SupplyBar
+            parts={[
+              { label: 'Insiders', share: h.insiders, tint: color.armed },
+              { label: 'Early buyers', share: h.early, tint: color.text2 },
+              { label: 'In the pool', share: h.pool, tint: '#8A6F4E' },
+              { label: 'Everyone else', share: h.rest, tint: '#5A4632' },
+            ]}
+          />
+          <Body style={st.look}>{firstLookLine(h)}</Body>
+        </View>
+      ) : (
+        <Skeleton width="100%" height={14} round />
+      )}
+      <Section title="Who we would watch" />
       <View>
         <Row label="Insiders" value={`${insiders.length} wallets: the creator and who got coins before trading`} />
         {early.length ? <Row label="Early buyers" value={`${early.length} large holders who bought in the first ${after(latest)}`} /> : null}
@@ -211,10 +244,13 @@ function Watched({ s }: { s: Sheet }) {
 }
 
 const st = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: color.bg, paddingHorizontal: space.m, gap: space.s },
-  bar: { flexDirection: 'row', alignItems: 'center', gap: space.m, paddingTop: space.s },
-  steps: { paddingVertical: space.xs },
-  body: { gap: space.m, paddingVertical: space.m },
+  screen: { flex: 1, backgroundColor: color.bg },
+  steps: { paddingVertical: space.xs, paddingHorizontal: space.l - 4 },
+  body: { gap: space.m + 4, paddingVertical: space.m, paddingHorizontal: space.l - 4 },
+  foot: { paddingHorizontal: space.l - 4, paddingTop: space.s, paddingBottom: space.s, gap: space.s },
+  look: { fontFamily: font.bodyMedium },
+  summary: { backgroundColor: color.surface, borderRadius: radius.l, paddingHorizontal: space.m, paddingVertical: space.s },
+  lock: { backgroundColor: color.raised, borderRadius: radius.l, padding: space.m, gap: space.xs },
   cols: { gap: space.s },
   col: { gap: space.s },
   item: { flexDirection: 'row', gap: space.s, alignItems: 'flex-start' },

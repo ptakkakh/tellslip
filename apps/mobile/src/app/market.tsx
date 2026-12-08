@@ -12,8 +12,8 @@ import { useBags, useOwner } from '@/tellslip/hooks'
 import { type MarketCoin, buy, faucet, isQuote, marketCoins, price } from '@/tellslip/market'
 import { friendly, showNotice } from '@/tellslip/notice'
 import { haptic } from '@/tellslip/notify'
-import { color, space } from '@/tellslip/theme'
-import { Body, Button, Card, ClusterBadge, Heading, IconButton, Muted, Row, Section, SkeletonRow, Small, Strong, Title, TokenIcon } from '@/tellslip/ui'
+import { color, font, radius, space } from '@/tellslip/theme'
+import { Body, Button, Card, Display, Muted, Section, SkeletonRow, Small, Title, TokenIcon, TopBar } from '@/tellslip/ui'
 
 const QUOTE = 1_000_000_000n
 /** What one tap buys with, in practice SOL. */
@@ -59,18 +59,17 @@ export default function Market() {
 
   return (
     <SafeAreaView style={st.screen} edges={['top', 'bottom']}>
-      <View style={st.bar}>
-        <IconButton name="close" label="Close" onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))} />
-        <Title style={{ flex: 1 }}>Devnet market</Title>
-        <ClusterBadge label="Devnet" />
-      </View>
+      <TopBar icon="close" label="Close" title="Devnet market" onBack={() => (router.canGoBack() ? router.back() : router.replace('/'))} />
       <ScrollView contentContainerStyle={st.body}>
-        <Heading>Buy a coin, then guard it</Heading>
-        <Body>These coins trade in real Raydium pools on devnet. Their creator and insiders are wallets Tellslip runs: a few minutes after you arm a guard on a coin, they start selling on their own.</Body>
+        <Display>Buy a coin, then guard it</Display>
+        <Body style={st.lead}>These coins trade in real Raydium pools on devnet. Their creator and insiders are wallets Tellslip runs: a few minutes after you arm a guard on a coin, they start selling on their own.</Body>
 
-        <View>
-          <Section title="Test funds" />
-          <Row label="Practice SOL" value={quote > 0n ? units(quote, 9, 4) : 'None yet'} />
+        <View style={st.funds}>
+          <Small>Test funds</Small>
+          <View style={st.fundsLine}>
+            <Title style={st.fundsAmount}>{quote > 0n ? units(quote, 9, 4) : 'None yet'}</Title>
+            {quote > 0n ? <Small style={{ color: color.text2 }}>Practice SOL</Small> : null}
+          </View>
           <Small style={st.caption}>
             {connected ? `Sent to your wallet ${short(connected)}.` : 'Sent to the key kept on this phone. Connect a wallet to use it instead.'}
           </Small>
@@ -89,9 +88,11 @@ export default function Market() {
           {(coins.data ?? []).map((c) => (
             <Card key={c.mint} style={st.coin}>
               <View style={st.coinHead}>
-                <TokenIcon kind="other" market symbol={c.symbol} mint={c.mint} size={32} />
-                <Strong style={{ flex: 1 }}>{c.symbol}</Strong>
-                <Small>{`${price(c).toPrecision(3)} practice SOL each`}</Small>
+                <TokenIcon kind="other" market symbol={c.symbol} mint={c.mint} size={40} />
+                <View style={{ flex: 1, gap: 2 }}>
+                  <Title>{c.symbol}</Title>
+                  <Small>{`${price(c).toPrecision(3)} practice SOL each`}</Small>
+                </View>
               </View>
               <Small>{`Pool: ${units(BigInt(c.quote), 9, 0)} practice SOL, ${units(BigInt(c.base), 6, 0)} ${c.symbol}`}</Small>
               <View style={st.buys}>
@@ -117,11 +118,14 @@ export default function Market() {
 }
 
 const st = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: color.bg, paddingHorizontal: space.m, gap: space.s },
-  bar: { flexDirection: 'row', alignItems: 'center', gap: space.m, paddingTop: space.s },
-  body: { gap: space.l, paddingVertical: space.m },
-  caption: { paddingVertical: space.xs },
-  coin: { gap: space.s },
-  coinHead: { flexDirection: 'row', alignItems: 'center', gap: space.s },
+  screen: { flex: 1, backgroundColor: color.bg },
+  body: { gap: space.l, paddingTop: space.s, paddingBottom: space.l, paddingHorizontal: space.l - 4 },
+  lead: { color: color.text2, marginTop: -space.s },
+  funds: { backgroundColor: color.surface, borderRadius: radius.l, padding: space.m, gap: space.xs },
+  fundsLine: { flexDirection: 'row', alignItems: 'baseline', gap: space.s },
+  fundsAmount: { fontFamily: font.amount, fontSize: 26, lineHeight: 32 },
+  caption: { paddingBottom: space.s },
+  coin: { gap: space.m - 4 },
+  coinHead: { flexDirection: 'row', alignItems: 'center', gap: space.m - 4 },
   buys: { flexDirection: 'row', gap: space.s },
 })

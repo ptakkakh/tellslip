@@ -11,7 +11,7 @@ import { SafeAreaView } from 'react-native-safe-area-context'
 import { explorerAddress, short } from '@/tellslip/format'
 import { CLUSTER, useOwner } from '@/tellslip/hooks'
 import { color, space } from '@/tellslip/theme'
-import { Divider, IconButton, ListRow, Mono, Section, Small, Title } from '@/tellslip/ui'
+import { Display, Divider, ListRow, Mono, Section, Small, TopBar } from '@/tellslip/ui'
 
 const REPO = 'https://github.com/ptakkakh/tellslip'
 
@@ -21,11 +21,9 @@ export default function Settings() {
 
   return (
     <SafeAreaView style={st.screen} edges={['top', 'bottom']}>
-      <View style={st.bar}>
-        <IconButton name="arrow-back" label="Back" onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))} />
-        <Title>Settings</Title>
-      </View>
+      <TopBar onBack={() => (router.canGoBack() ? router.back() : router.replace('/'))} />
       <ScrollView contentContainerStyle={st.body}>
+        <Display>Settings</Display>
         <View>
           <Section title="Wallet" />
           {connected ? (
@@ -84,8 +82,7 @@ export default function Settings() {
 
 const st = StyleSheet.create({
   screen: { flex: 1, backgroundColor: color.bg },
-  bar: { flexDirection: 'row', alignItems: 'center', gap: space.m, paddingHorizontal: space.m, paddingVertical: space.s },
-  body: { paddingHorizontal: space.m, paddingTop: space.s, paddingBottom: space.xl, gap: space.l },
+  body: { paddingHorizontal: space.l - 4, paddingTop: space.s, paddingBottom: space.xl, gap: space.l },
   program: { fontSize: 11, paddingLeft: 52 },
   version: { textAlign: 'center' },
 })

@@ -33,8 +33,9 @@ const h = vi.hoisted(() => ({
   calls: [] as string[],
   notificationAsync: vi.fn(async (t: string) => void h.calls.push(`n:${t}`)),
   impactAsync: vi.fn(async (s: string) => void h.calls.push(`i:${s}`)),
-  NotificationFeedbackType: { Success: 'success', Error: 'error' },
-  ImpactFeedbackStyle: { Heavy: 'heavy' },
+  selectionAsync: vi.fn(async () => void h.calls.push('s')),
+  NotificationFeedbackType: { Success: 'success', Warning: 'warning', Error: 'error' },
+  ImpactFeedbackStyle: { Light: 'light', Medium: 'medium', Heavy: 'heavy' },
 }))
 vi.mock('expo-notifications', () => n)
 vi.mock('expo-haptics', () => h)
@@ -175,5 +176,14 @@ describe('haptic', () => {
     await p
     await haptic.refused()
     expect(h.calls).toEqual(['n:success', 'i:heavy', 'i:heavy', 'n:error'])
+  })
+
+  it('ticks a hold, warns near a trigger, and marks a trip, a printed line and a stamp', async () => {
+    await haptic.tick()
+    await haptic.near()
+    await haptic.tripped()
+    await haptic.line()
+    await haptic.stamp()
+    expect(h.calls).toEqual(['s', 'n:warning', 'n:error', 'i:heavy', 'i:light', 'i:medium'])
   })
 })

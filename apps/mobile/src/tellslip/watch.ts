@@ -145,3 +145,37 @@ export function headline(guards: Guard[], symbolOf: (mint: Address) => string, f
   if (mints.size > 1) return { amount: String(guards.length), unit: 'guards' }
   return { amount: fmt(guards.reduce((n, g) => n + g.amount, 0n)), unit: symbolOf(guards[0].mint) }
 }
+
+export type Holders = { insiders: number; early: number; pool: number; rest: number }
+
+/**
+ * Who holds a coin before you arm, as shares of its supply: the watched
+ * insiders, the watched early buyers, the pool, everyone else. Zeroes when
+ * the supply is unknown.
+ */
+export function holderShares(watched: { class: number; balance: string }[], poolBase: bigint, supply: bigint): Holders {
+  if (supply <= 0n) return { insiders: 0, early: 0, pool: 0, rest: 0 }
+  const sum = (insider: boolean) => watched.filter((w) => (w.class === CLASS_INSIDER) === insider).reduce((n, w) => n + BigInt(w.balance), 0n)
+  const share = (v: bigint) => Number((v * 10_000n) / supply) / 10_000
+  const insiders = share(sum(true))
+  const early = share(sum(false))
+  const pool = share(poolBase)
+  return { insiders, early, pool, rest: Math.max(0, 1 - insiders - early - pool) }
+}
+
+/** "38%", or "under 1%" for a share that rounds to nothing. */
+export const sharePct = (v: number) => (v > 0 && v < 0.005 ? 'under 1%' : `${Math.round(v * 100)}%`)
+
+/** The sentence under the first look: how much the watched wallets hold and what sets the guard off. */
+export function firstLookLine(h: Holders): string {
+  const fall = `${Number(INSIDER_FALL_BPS) / 100}%`
+  if (h.insiders > 0) return `Insiders hold ${sharePct(h.insiders)} of the supply. The guard sells once they sell ${fall} of it.`
+  if (h.early > 0) return `Early buyers hold ${sharePct(h.early)} of the supply. The guard sells once ${EARLY_EXITS_NEEDED} of them leave.`
+  return 'None of the watched wallets holds any of it now.'
+}
+
+/** A token mint's supply, from its account data: a u64 at byte 36, in SPL Token and Token-2022 alike. Zero for data too short. */
+export function mintSupply(data: Uint8Array): bigint {
+  if (data.length < 44) return 0n
+  return new DataView(data.buffer, data.byteOffset, data.byteLength).getBigUint64(36, true)
+}

@@ -2,7 +2,7 @@ import { type Address, getBase64Decoder } from '@solana/kit'
 import { CLASS_EARLY, CLASS_INSIDER, type Guard, STATUS_ARMED, STATUS_TRIPPED } from '@tellslip/sdk'
 import { describe, expect, it } from 'vitest'
 
-import { changeBps, daysLeft, guardBar, headline, homeLine, progress, ruleLines, watchedNow } from '../src/tellslip/watch'
+import { changeBps, daysLeft, firstLookLine, guardBar, headline, holderShares, homeLine, mintSupply, progress, ruleLines, sharePct, watchedNow } from '../src/tellslip/watch'
 
 const A = 'So11111111111111111111111111111111111111112' as Address
 const w = (cls: number, baseline: bigint) => ({ account: A, class: cls, baseline })
@@ -165,5 +165,42 @@ describe('watchedNow', () => {
   it('asks nothing for an empty list', async () => {
     const rpc = { getMultipleAccounts: () => { throw new Error('asked') } }
     expect(await watchedNow(rpc as never, { watched: [] } as unknown as Guard)).toEqual([])
+  })
+})
+
+describe('holderShares', () => {
+  const ws = [
+    { class: CLASS_INSIDER, balance: '300' },
+    { class: CLASS_INSIDER, balance: '80' },
+    { class: CLASS_EARLY, balance: '210' },
+  ]
+  it('splits the supply into insiders, early buyers, the pool and the rest', () => {
+    expect(holderShares(ws, 250n, 1000n)).toEqual({ insiders: 0.38, early: 0.21, pool: 0.25, rest: expect.closeTo(0.16, 6) })
+  })
+  it('never gives a negative rest and is empty without a supply', () => {
+    expect(holderShares(ws, 900n, 1000n).rest).toBe(0)
+    expect(holderShares(ws, 1n, 0n)).toEqual({ insiders: 0, early: 0, pool: 0, rest: 0 })
+  })
+})
+
+describe('sharePct and firstLookLine', () => {
+  it('rounds a share and says "under 1%" for a sliver', () => {
+    expect(sharePct(0.384)).toBe('38%')
+    expect(sharePct(0.004)).toBe('under 1%')
+    expect(sharePct(0)).toBe('0%')
+  })
+  it('names the insiders first, then the early buyers, then nobody', () => {
+    expect(firstLookLine({ insiders: 0.38, early: 0.2, pool: 0.3, rest: 0.12 })).toBe('Insiders hold 38% of the supply. The guard sells once they sell 25% of it.')
+    expect(firstLookLine({ insiders: 0, early: 0.2, pool: 0.3, rest: 0.5 })).toBe('Early buyers hold 20% of the supply. The guard sells once 2 of them leave.')
+    expect(firstLookLine({ insiders: 0, early: 0, pool: 0.3, rest: 0.7 })).toBe('None of the watched wallets holds any of it now.')
+  })
+})
+
+describe('mintSupply', () => {
+  it('reads the u64 at byte 36 and is zero for short data', () => {
+    const d = new Uint8Array(82)
+    new DataView(d.buffer).setBigUint64(36, 1_000_000_000_000_000n, true)
+    expect(mintSupply(d)).toBe(1_000_000_000_000_000n)
+    expect(mintSupply(d.subarray(0, 43))).toBe(0n)
   })
 })
