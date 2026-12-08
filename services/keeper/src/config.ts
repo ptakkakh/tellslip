@@ -1,6 +1,6 @@
 // The keeper's settings, read from the environment once at start. Secrets are
-// either inline (KEEPER_KEYPAIR, PRACTICE_PAYER, PRACTICE_COINS) or a file path
-// (*_PATH, PRACTICE_COINS_DIR).
+// either inline (KEEPER_KEYPAIR, PRACTICE_PAYER, PRACTICE_COINS, MARKET_COINS) or
+// a file path (*_PATH, PRACTICE_COINS_DIR).
 import { type Address, address } from '@solana/kit';
 
 export type Cluster = 'devnet' | 'mainnet' | 'localnet';
@@ -17,6 +17,8 @@ export type KeeperConfig = {
   microLamports: bigint;
   tip?: { to: Address; lamports: bigint };
   practice?: { coins: { dir: string } | { json: string }; secret: string; payerSecret: Uint8Array; canaryEveryMs: number };
+  /** The devnet market (market.ts): its coins and the seconds from arming to a dump. Needs practice. */
+  market?: { coins: string; minDelayS: number; maxDelayS: number };
 };
 
 type Env = Record<string, string | undefined>;
@@ -57,6 +59,14 @@ export function readConfig(env: Env, readFile: (path: string) => string): Keeper
     };
   }
 
+  let market: KeeperConfig['market'];
+  if (practice && (env.MARKET_COINS || env.MARKET_COINS_PATH)) {
+    const minDelayS = number(env, 'MARKET_DELAY_MIN_S', 120);
+    const maxDelayS = number(env, 'MARKET_DELAY_MAX_S', 900);
+    if (maxDelayS < minDelayS) throw new Error('MARKET_DELAY_MAX_S is below MARKET_DELAY_MIN_S');
+    market = { coins: env.MARKET_COINS ?? readFile(env.MARKET_COINS_PATH!), minDelayS, maxDelayS };
+  }
+
   return {
     cluster,
     rpcUrl: need('RPC_URL'),
@@ -69,5 +79,6 @@ export function readConfig(env: Env, readFile: (path: string) => string): Keeper
     microLamports: BigInt(number(env, 'PRIORITY_MICROLAMPORTS', 50_000)),
     tip: env.JITO_TIP_ACCOUNT ? { to: address(env.JITO_TIP_ACCOUNT), lamports: BigInt(number(env, 'JITO_TIP_LAMPORTS', 0)) } : undefined,
     practice,
+    market,
   };
 }

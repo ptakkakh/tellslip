@@ -91,6 +91,19 @@ describe('readConfig', () => {
     expect(readConfig({ ...base, PRACTICE_COINS: '[]' }, files({})).practice).toBeUndefined();
   });
 
+  it('reads the market only with practice, inline or from a file, with its delays', () => {
+    const practice = { ...base, PRACTICE_COINS: '[]', PRACTICE_SECRET: 'p', PRACTICE_PAYER: KEY };
+    expect(readConfig({ ...base, MARKET_COINS: '[]' }, files({})).market).toBeUndefined();
+    expect(readConfig(practice, files({})).market).toBeUndefined();
+    expect(readConfig({ ...practice, MARKET_COINS: '[1]' }, files({})).market).toEqual({ coins: '[1]', minDelayS: 120, maxDelayS: 900 });
+    expect(readConfig({ ...practice, MARKET_COINS_PATH: '/m.json', MARKET_DELAY_MIN_S: '5', MARKET_DELAY_MAX_S: '5' }, files({ '/m.json': '[2]' })).market).toEqual({
+      coins: '[2]',
+      minDelayS: 5,
+      maxDelayS: 5,
+    });
+    expect(() => readConfig({ ...practice, MARKET_COINS: '[]', MARKET_DELAY_MIN_S: '9', MARKET_DELAY_MAX_S: '8' }, files({}))).toThrow(/below/);
+  });
+
   it('needs both the coins and the secret for practice', () => {
     expect(readConfig({ ...base, PRACTICE_COINS_DIR: '/c' }, files({})).practice).toBeUndefined();
     expect(readConfig({ ...base, PRACTICE_SECRET: 'p' }, files({})).practice).toBeUndefined();
@@ -388,6 +401,16 @@ describe('handler', () => {
       expect(await res.json()).toEqual({ error: 'Error: Not a practice coin' });
       expect(logs).toContainEqual({ event: '/practice/dump', error: 'Error: Not a practice coin' });
       expect((await post(url, '/practice/lease', JSON.stringify({ owner: 'bad' }))).status).toBe(400);
+    });
+
+    it('serves more routes behind the same secret, outside the queue', async () => {
+      const sheet = async (b: Record<string, string>) => ({ mint: b.mint });
+      const { url, logs } = await start({ practice: { desk: desk(), secret: 's3cret', serial: serializer(), routes: { '/sheet': sheet } } });
+      expect((await post(url, '/sheet', '{}', 'wrong!')).status).toBe(401);
+      const res = await post(url, '/sheet', JSON.stringify({ mint: 'M' }));
+      expect(await res.json()).toEqual({ mint: 'M' });
+      expect(logs).toContainEqual({ event: '/sheet', ok: true });
+      expect((await post(url, '/other', '{}')).status).toBe(404);
       expect((await post(url, '/practice/lease', '{oops')).status).toBe(400);
     });
 

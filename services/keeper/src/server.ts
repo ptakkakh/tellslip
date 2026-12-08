@@ -1,6 +1,7 @@
 // The keeper's HTTP surface: `/health` (200 while ticks are fresh), `/status`
 // (the last tick, error and canary) and, on devnet and localnet, the practice
-// endpoints the Worker calls with the shared secret.
+// endpoints the Worker calls with the shared secret, the guard sheet and the
+// devnet market.
 import { timingSafeEqual } from 'node:crypto';
 import type { IncomingMessage, ServerResponse } from 'node:http';
 
@@ -67,7 +68,13 @@ export type ServerOptions = {
   keeper: Address;
   status: Status;
   intervalMs: number;
-  practice?: { desk: PracticeDesk; secret: string; serial: ReturnType<typeof serializer> };
+  practice?: {
+    desk: PracticeDesk;
+    secret: string;
+    serial: ReturnType<typeof serializer>;
+    /** More POST endpoints behind the same secret: the guard sheet and the devnet market. */
+    routes?: Record<string, (body: Record<string, string>) => Promise<object>>;
+  };
   log: (line: Record<string, unknown>) => void;
   now?: () => number;
 };
@@ -76,16 +83,19 @@ export function handler(o: ServerOptions) {
   const now = o.now ?? Date.now;
   return (req: IncomingMessage, res: ServerResponse) => {
     const path = req.url;
-    if (o.practice && req.method === 'POST' && (path === '/practice/lease' || path === '/practice/dump')) {
+    const route = o.practice && path ? o.practice.routes?.[path] : undefined;
+    if (o.practice && req.method === 'POST' && (path === '/practice/lease' || path === '/practice/dump' || route)) {
       const { desk, secret, serial } = o.practice;
       if (!sameSecret(req.headers['x-practice-secret'], secret)) return void res.writeHead(401).end();
       readBody(req)
         .then((b) =>
-          serial<object>(() =>
-            path === '/practice/lease'
-              ? desk.lease(address(b.owner))
-              : desk.dump(b.mint, b.stage === 'rest' ? 'rest' : 'start').then((signatures) => ({ signatures })),
-          ),
+          route
+            ? route(b)
+            : serial<object>(() =>
+                path === '/practice/lease'
+                  ? desk.lease(address(b.owner))
+                  : desk.dump(b.mint, b.stage === 'rest' ? 'rest' : 'start').then((signatures) => ({ signatures })),
+              ),
         )
         .then((out) => {
           o.log({ event: path, ok: true });

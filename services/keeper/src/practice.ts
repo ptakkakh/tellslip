@@ -132,7 +132,7 @@ export const revokeMintIx = (mint: Address, authority: KeyPairSigner): Instructi
 /** Whether a mint account (82 bytes or more) can still mint: its COption tag at 0. */
 export const canMint = (data: Uint8Array): boolean => data.length >= 82 && data.subarray(0, 4).some((b) => b !== 0);
 
-const burnIx = (account: Address, mint: Address, owner: KeyPairSigner, amount: bigint): Instruction => ({
+export const burnIx = (account: Address, mint: Address, owner: KeyPairSigner, amount: bigint): Instruction => ({
   programAddress: TOKEN_PROGRAM,
   accounts: [w(account), w(mint), rs(owner)],
   data: Uint8Array.of(8, ...le64(amount)),
@@ -152,7 +152,7 @@ export type PracticeCoin = {
   wallets: PracticeWallet[];
 };
 
-async function cpmmAddresses(base: Address, quote: Address) {
+export async function cpmmAddresses(base: Address, quote: Address) {
   const [lo, hi] = Buffer.compare(Buffer.from(enc.encode(base)), Buffer.from(enc.encode(quote))) < 0 ? [base, quote] : [quote, base];
   const pool = await pda(CPMM_DEVNET, ['pool', seed(AMM_CONFIG_0), seed(lo), seed(hi)]);
   return {
@@ -163,6 +163,24 @@ async function cpmmAddresses(base: Address, quote: Address) {
     lpMint: await pda(CPMM_DEVNET, ['pool_lp_mint', seed(pool)]),
     vault: (m: Address) => pda(CPMM_DEVNET, ['pool_vault', seed(pool), seed(m)]),
     observation: await pda(CPMM_DEVNET, ['observation', seed(pool)]),
+  };
+}
+
+/**
+ * Raydium CPMM `initialize`: `creator` opens the pool with `baseIn` of `mint`
+ * from `creatorBase` and `quoteIn` from `creatorQuote`; the LP goes to its ATA.
+ */
+export async function cpmmInitIx(creator: KeyPairSigner, mint: Address, quoteMint: Address, creatorBase: Address, creatorQuote: Address, baseIn: bigint, quoteIn: bigint): Promise<Instruction> {
+  const c = await cpmmAddresses(mint, quoteMint);
+  const [c0, c1, a0, a1] = c.lo === mint ? [creatorBase, creatorQuote, baseIn, quoteIn] : [creatorQuote, creatorBase, quoteIn, baseIn];
+  return {
+    programAddress: CPMM_DEVNET,
+    accounts: [
+      ws(creator), r(AMM_CONFIG_0), r(c.authority), w(c.pool), r(c.lo), r(c.hi), w(c.lpMint), w(c0), w(c1), w(await ata(creator.address, c.lpMint)),
+      w(await c.vault(c.lo)), w(await c.vault(c.hi)), w(CREATE_POOL_FEE), w(c.observation),
+      r(TOKEN_PROGRAM), r(TOKEN_PROGRAM), r(TOKEN_PROGRAM), r(ASSOCIATED_TOKEN_PROGRAM), r(SYSTEM_PROGRAM), r(RENT),
+    ],
+    data: Uint8Array.of(...CPMM_INITIALIZE, ...le64(a0), ...le64(a1), ...le64(0n)),
   };
 }
 
@@ -200,18 +218,8 @@ export async function createCoin(chain: Chain, cluster: string, payer: KeyPairSi
     mintToIx(quoteMint, cq.address, payer, quoteIn),
   ]);
 
-  const [c0, c1, a0, a1] = c.lo === mint.address ? [cb.address, cq.address, baseIn, quoteIn] : [cq.address, cb.address, quoteIn, baseIn];
+  await confirm(chain, payer, [await cpmmInitIx(payer, mint.address, quoteMint, cb.address, cq.address, baseIn, quoteIn)]);
   const creatorLp = await ata(payer.address, c.lpMint);
-  const init: Instruction = {
-    programAddress: CPMM_DEVNET,
-    accounts: [
-      ws(payer), r(AMM_CONFIG_0), r(c.authority), w(c.pool), r(c.lo), r(c.hi), w(c.lpMint), w(c0), w(c1), w(creatorLp),
-      w(await c.vault(c.lo)), w(await c.vault(c.hi)), w(CREATE_POOL_FEE), w(c.observation),
-      r(TOKEN_PROGRAM), r(TOKEN_PROGRAM), r(TOKEN_PROGRAM), r(ASSOCIATED_TOKEN_PROGRAM), r(SYSTEM_PROGRAM), r(RENT),
-    ],
-    data: Uint8Array.of(...CPMM_INITIALIZE, ...le64(a0), ...le64(a1), ...le64(0n)),
-  };
-  await confirm(chain, payer, [init]);
 
   const lp = await chain.rpc.getTokenAccountBalance(creatorLp, { commitment: 'confirmed' }).send();
   await confirm(chain, payer, [burnIx(creatorLp, c.lpMint, payer, BigInt(lp.value.amount))]);

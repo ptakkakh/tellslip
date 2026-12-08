@@ -3,7 +3,8 @@
 import { readFileSync } from 'node:fs';
 import { createServer } from 'node:http';
 
-import { createKeyPairSignerFromBytes } from '@solana/kit';
+import { address, createKeyPairSignerFromBytes } from '@solana/kit';
+import { PUMPSWAP, getInitWatchInstructionAsync } from '@tellslip/sdk';
 
 import { canary } from './canary';
 import { Chain } from './chain';
@@ -11,6 +12,10 @@ import { readConfig } from './config';
 import { report } from './hook';
 import { Practice, loadCoins, parseCoins } from './lease';
 import { runTicks } from './loop';
+import { Market, parseMarket } from './market';
+import { confirm } from './practice';
+import { History } from './shadow/history';
+import { cachedCandidates, programPools, sheet } from './sheet';
 import { bigints, handler, newStatus, serializer } from './server';
 import { newMemory, tick } from './tick';
 
@@ -23,11 +28,34 @@ async function main() {
   const serial = serializer();
 
   let practice: Practice | undefined;
+  let market: Market | undefined;
+  const routes: Record<string, (b: Record<string, string>) => Promise<object>> = {};
   if (c.practice) {
     const funder = await createKeyPairSignerFromBytes(c.practice.payerSecret);
     const cluster = c.cluster as 'devnet' | 'localnet';
     const coins = 'json' in c.practice.coins ? parseCoins(c.practice.coins.json, cluster) : loadCoins(c.practice.coins.dir, cluster);
     practice = new Practice(chain, funder, coins, cluster);
+
+    // The guard sheet for any token; the funder pays for a pool's first watch.
+    const history = new History(chain);
+    const deps = {
+      chain,
+      cluster: c.cluster,
+      config: () => chain.config(),
+      pools: programPools(chain, PUMPSWAP),
+      candidates: cachedCandidates((i: Parameters<History['candidates']>[0]) => history.candidates(i)),
+      initWatch: async (pool: Parameters<typeof getInitWatchInstructionAsync>[0]['poolState']) => {
+        await serial(async () => confirm(chain, funder, [await getInitWatchInstructionAsync({ payer: funder, poolState: pool }, { programAddress: chain.program })]));
+      },
+    };
+    routes['/sheet'] = (b) => sheet(deps, address(b.mint), address(b.owner));
+
+    if (c.market) {
+      const m = new Market(chain, funder, parseMarket(c.market.coins, cluster), { minDelayS: c.market.minDelayS, maxDelayS: c.market.maxDelayS, log });
+      market = m;
+      routes['/market/coins'] = async () => ({ coins: await m.list() });
+      routes['/market/faucet'] = (b) => serial(() => m.faucet(address(b.owner)));
+    }
   }
 
   createServer(
@@ -36,7 +64,7 @@ async function main() {
       keeper: payer.address,
       status,
       intervalMs: c.intervalMs,
-      practice: practice && c.practice ? { desk: practice, secret: c.practice.secret, serial } : undefined,
+      practice: practice && c.practice ? { desk: practice, secret: c.practice.secret, serial, routes } : undefined,
       log,
     }),
   ).listen(c.port);
@@ -50,6 +78,14 @@ async function main() {
       });
     setTimeout(run, 10_000);
     setInterval(run, c.practice.canaryEveryMs);
+  }
+
+  if (market) {
+    // The market's insiders sell on their own: a pass every 10 seconds.
+    const m = market;
+    setInterval(() => {
+      serial(async () => m.step(await chain.guards(), Date.now() / 1000)).catch((e: unknown) => log({ event: 'market', error: String(e).slice(0, 300) }));
+    }, 10_000);
   }
 
   const k = {
