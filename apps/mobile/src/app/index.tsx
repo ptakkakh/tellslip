@@ -142,7 +142,7 @@ export default function Bags() {
                   ? { text: 'Selling', tint: color.tripped }
                   : { text: 'Guarded', tint: color.armed }
                 : kind === 'sol'
-                  ? { text: 'Paid out by your guards', tint: color.muted }
+                  ? { text: 'Test funds', tint: color.muted }
                   : { text: 'Not guarded', tint: color.muted }
               const open = g
                 ? () => router.push({ pathname: '/guard/[address]', params: { address: g.address } })

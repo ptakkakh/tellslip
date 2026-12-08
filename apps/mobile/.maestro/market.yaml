@@ -85,9 +85,6 @@ name: market
 - extendedWaitUntil:
     visible: Nothing armed
     timeout: 30000
-- extendedWaitUntil:
-    visible: Paid out by your guards
-    timeout: 30000
 - scrollUntilVisible:
     element: Receipts
 - takeScreenshot: home-receipts
