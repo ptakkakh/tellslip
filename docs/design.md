@@ -16,11 +16,11 @@ state first, one decision per screen, nothing decorative.
   joined action bar (practice, wallet, receipts, "Revoke all"), the tokens and
   the receipts. No tab bar, no floating action button, no greeting, no
   portfolio value.
-- The island is the bar on the orange block: a dark capsule centred at the
-  top, the way a phone's camera cut-out holds live state. It holds the orange
-  mark (or a back arrow on a guard), the name, the cluster in orange after a
-  hairline while it is not mainnet, and at most one action (settings) at its
-  right end. It springs in once when the screen opens. Nothing else on the
+- The island is the bar on the orange block: a dark capsule across the top,
+  the way a phone's camera cut-out holds live state. The orange mark (or a
+  back arrow on a guard) and the name sit on the left; the cluster in orange
+  after a hairline while it is not mainnet, and at most one action
+  (settings), sit on the right. It springs in once when the screen opens. Nothing else on the
   block is outlined or boxed.
 - The welcome and each guard open on the same orange block: the welcome with
   the promise in big ink type, a guard with its amount and facts (red while it
